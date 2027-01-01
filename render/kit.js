@@ -5,7 +5,7 @@ const V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,
 V.norm=a=>{const l=V.len(a)||1;return V.mul(a,1/l)};V.perp=(d,n)=>V.norm(V.sub(d,V.mul(n,V.dot(d,n))));
 const MAT={bg:'#efe6f3',frame:'#45205a',frame2:'#5d3273',pad:'#2a1633',steel:'#c3b6ca',rubber:'#3a3040',red:'#e5382f',blue:'#3b7cf0',yellow:'#ffcf24',green:'#2fae6b',white:'#e9e2ee',body:'#a48fb2',hot:'#f0382b',warm:'#f2a08c',short:'#8d78a0'};
 const MID=Object.keys(MAT);
-function Scene(){
+var Scene=function(){
   const P=[],B=[],M=[];
   const S={P,B,M,
     box(c,h,mat='frame',r=.02,ax=[1,0,0],up=[0,1,0]){const x=V.norm(ax),y=V.perp(up,x),z=V.cross(x,y);P.push({t:0,c,h,r,x,y,z,mat});return S},
@@ -47,7 +47,7 @@ function Scene(){
       return S}
   };return S}
 const f=x=>{const s=x.toFixed(4);return s},v3=a=>`vec3(${a.map(f).join(',')})`,hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255].map(c=>(c/255)**2.2)};
-function glsl(S,hot,warm,cam){
+var glsl=function(S,hot,warm,cam){
   const mid=m=>f(MID.indexOf(m));
   const obj=S.P.map(p=>p.t==0?`u(r,sdBox(p-${v3(p.c)},${v3(p.x)},${v3(p.y)},${v3(p.z)},${v3(p.h)},${f(Math.min(p.r,...p.h.map(h=>h*.98)))}),${mid(p.mat)});`:p.t==1?`u(r,sdCap(p,${v3(p.a)},${v3(p.b)},${f(p.r)}),${mid(p.mat)});`:`u(r,sdCyl(p,${v3(p.a)},${v3(p.b)},${f(p.r)},${f(p.e)}),${mid(p.mat)});`).join('\n');
   const body=S.B.map((b,i)=>`d=${i?'smin(d,':'('}${b.rad?`sdEll(p-${v3(b.c)},${v3(b.x)},${v3(b.y)},${v3(b.z)},${v3(b.rad)})`:`sdCone(p,${v3(b.a)},${v3(b.b)},${f(b.ra)},${f(b.rb)})`}${i?',.045)':')'};`).join('\n')+'\n'+S.M.map(m=>{const k=hot.includes(m.name)?'h':warm.includes(m.name)?'w':'';return `e=sdEll(p-${v3(m.c)},${v3(m.x)},${v3(m.y)},${v3(m.z)},${v3(m.rad)});d=smin(d,e,.011);${k?`${k}=min(${k},e);`:''}`}).join('\n');
@@ -70,7 +70,7 @@ H=h-d;W=w-d;u(r,d*.9,${mid('body')});return r;}
 float md(vec3 p){return min(map(p).x,p.y);}
 float sh(vec3 o,vec3 d){float r=1.,t=.02;for(int i=0;i<40;i++){float h=md(o+d*t);r=min(r,9.*h/t);t+=clamp(h,.015,.14);if(r<.01||t>3.)break;}return clamp(r,0.,1.);}
 vec3 shade(vec2 uv){vec3 ro=${v3(cam.pos)},ta=${v3(cam.at)},w=normalize(ta-ro),x=normalize(cross(w,vec3(0,1,0))),y=cross(x,w),rd=normalize(uv.x*x+uv.y*y+${f(cam.z||4.2)}*w);
-float t=max(length(ta-ro)-2.6,.1);vec2 h;bool hit=false;for(int i=0;i<140;i++){h=map(ro+rd*t);if(h.x<.0007*t){hit=true;break;}t+=h.x*.92;if(t>14.)break;}
+float t=max(length(ta-ro)-2.6,.1);vec2 h;bool hit=false;for(int i=0;i<190;i++){h=map(ro+rd*t);if(h.x<.00025*t){hit=true;break;}t+=h.x*.92;if(t>14.)break;}
 vec3 bg=C[0],L=normalize(${v3(cam.light||[.55,1.1,.5])});float tg=-ro.y/rd.y;
 if(!hit){if(tg>0.&&tg<14.){vec3 g=ro+rd*tg;float s=sh(g+vec3(0,.004,0),L),a=1.;for(int i=1;i<5;i++){float q=.06*float(i);a-=(q-min(q,map(g+vec3(0,q,0)).x))*.9;}
  float fd=smoothstep(1.9,.7,length(g.xz-ta.xz));return bg*mix(1.,mix(.66,1.,s)*clamp(a,.55,1.),fd);}return bg;}

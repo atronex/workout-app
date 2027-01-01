@@ -10,14 +10,14 @@ Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten l
 | `app.js`, `style.css`, `index.html` | Oberfläche |
 | `sw.js`, `manifest.webmanifest` | Offline-Betrieb und Home-Bildschirm |
 | `img/`, `images.js` | Gerenderte Bilder und Tippflächen der Figur |
-| `render/` | Der 3D-Baukasten dazu: Szenen in `scenes.js`, rendern mit `python3 render/build.py` |
+| `render/` | Der 3D-Baukasten dazu: Geräte und Posen in `scenes.js`, Figur in `styles.js`, rendern mit `python3 render/build.py` |
 | `test/` | Tests: `node --test test/logic.test.js` |
 
 ## Online stellen mit GitHub Pages
 
 Settings → Pages → Branch `main`, Ordner `/ (root)` → Save. Danach die Adresse in Safari öffnen und über Teilen → „Zum Home-Bildschirm“ installieren.
 
-Version = Jahr.Monat.Tag.Nummer des Uploads an diesem Tag, z. B. `2027.1.2.2`. Bei jedem Upload in `version.js` und `sw.js` ändern. Die App zeigt sie oben rechts und meldet neue Versionen selbst.
+Version = Jahr.Monat.Tag, ab dem zweiten Upload des Tages mit b, c, d, z. B. `27.1.2c`. Bei jedem Upload in `version.js` und `sw.js` ändern. Die App zeigt sie oben rechts und meldet neue Versionen selbst.
 
 ## Gewichtsvorschläge
 

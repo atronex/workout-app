@@ -41,7 +41,7 @@ function gear(ex, w) {
   const st = '#cdbfd3', svg = (b, t) => `<svg class="gear" viewBox="0 0 360 130" aria-hidden="true">${b}</svg><p class="load num">${t}</p>`;
   if (!ex) return '';
   if (ex.equip === 'bb' || ex.equip === 'pl' || ex.equip === 'ot') {
-    const bar = ex.equip === 'ot' ? 0 : ex.bar ?? 20, p = L.plates(w ?? bar, bar), tot = p.out.reduce((a, x) => a + PL[x][1] + 2, 0), k = Math.min(1, 92 / (tot || 1));
+    const bar = ex.equip === 'ot' ? 0 : ex.bar ?? 20, p = L.plates((ex.side && ex.equip === 'pl' ? (w || 0) * 2 : w) ?? bar, bar), tot = p.out.reduce((a, x) => a + PL[x][1] + 2, 0), k = Math.min(1, 92 / (tot || 1));
     let x = 250, b = `<rect x="6" y="61" width="348" height="8" rx="3" fill="${st}"/><rect x="118" y="62.5" width="124" height="5" fill="#a893b1"/><rect x="242" y="54" width="7" height="22" rx="2" fill="${st}"/><rect x="111" y="54" width="7" height="22" rx="2" fill="${st}"/>`;
     for (const q of p.out) { const [c, pw, h] = PL[q], W = pw * k; for (const X of [x, 360 - x - W]) b += `<rect x="${X}" y="${65 - h / 2}" width="${W}" height="${h}" rx="3" fill="${c}"/><rect x="${X + W * .62}" y="${65 - h / 2 + 3}" width="${W * .2}" height="${h - 6}" fill="#0003"/>`; x += W + 2 * k; }
     return svg(b, ex.equip === 'ot' || (!bar && !w) ? '' : w == null ? `Stange ${kg(bar)}` : p.rest < 0 ? `Leichter als die Stange (${kg(bar)})` : p.out.length ? `Pro Seite ${p.out.map(fmt).join(' + ')}${p.rest ? `, ${kg(p.rest)} nicht ladbar` : ''}` : `Nur die Stange, ${kg(bar)}`);
@@ -109,7 +109,7 @@ function vWork() {
   return `<section class="field"><div class="in">${top}
     <div class="ex"><h1 style="flex:1">${esc(ex.name)}</h1>${ib('swap', 'swap', 'Übung tauschen')}${ib('more', 'exMenu', 'Mehr zu dieser Übung')}</div>
     <div id="gear">${gear(ex, s?.w)}</div>
-    ${s ? `<div class="step ${(s.w ?? 0) >= 100 && s.w % 1 ? 'long' : ''}"><div><button data-a="adj" data-f="w" data-d="-1" aria-label="Weniger Gewicht">−</button><input id="w" data-c="w" inputmode="decimal" autocomplete="off" value="${fmt(s.w)}" placeholder="–"><button data-a="adj" data-f="w" data-d="1" aria-label="Mehr Gewicht">+</button><label for="w">${ex.equip === 'bw' ? 'kg extra' : 'kg'}</label></div>
+    ${s ? `<div class="step ${(s.w ?? 0) >= 100 && s.w % 1 ? 'long' : ''}"><div><button data-a="adj" data-f="w" data-d="-1" aria-label="Weniger Gewicht">−</button><input id="w" data-c="w" inputmode="decimal" autocomplete="off" value="${fmt(s.w)}" placeholder="–"><button data-a="adj" data-f="w" data-d="1" aria-label="Mehr Gewicht">+</button><label for="w">${ex.equip === 'bw' ? 'kg extra' : ex.side && ex.equip === 'pl' ? 'kg pro Seite' : ex.equip === 'db' ? 'kg je Hantel' : 'kg'}</label></div>
     <div><button data-a="adj" data-f="r" data-d="-1" aria-label="Weniger Wiederholungen">−</button><input id="r" data-c="r" inputmode="numeric" autocomplete="off" value="${s.r ?? ''}"><button data-a="adj" data-f="r" data-d="1" aria-label="Mehr Wiederholungen">+</button><label for="r">Wdh., Ziel ${it.sch.min === it.sch.max ? it.sch.min : it.sch.min + '–' + it.sch.max}</label></div></div>
     <button class="save" ${s.done && !all ? 'style="background:#fff"' : ''} data-a="${all ? 'finish' : 'saveSet'}">${all ? 'Training abschließen' : s.done ? 'Weiter zum nächsten Satz' : s.t === 'w' ? 'Aufwärmsatz abhaken' : `Satz ${n} abhaken`}</button>
     <p class="why">${esc(it.why)}</p>` : ''}</div></section>
@@ -266,6 +266,7 @@ function exForm(e, cb) {
     ${hasKids ? '' : `<label>Variante von<select id="f-base"><option value="">Eigenständige Übung</option>${bases.map(b => `<option value="${esc(b.id)}"${b.id === e.base ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>`}
     <div class="grid2"><label>Hauptmuskel<select id="f-muscle">${opts(MUSCLES, e.muscle || 'Brust')}</select></label><label>Gerät<select id="f-equip">${opts(EQUIP, e.equip || 'mc')}</select></label></div>`}
     <div class="grid2"><label>Kleinster Gewichtsschritt, kg<input id="f-step" inputmode="decimal" value="${fmt(e.step ?? 2.5)}"></label><label>Stangengewicht, kg<input id="f-bar" inputmode="decimal" value="${fmt(e.bar ?? 20)}"></label></div>
+    ${!lib || e.equip === 'pl' ? `<label>Gewicht bei Scheiben eintragen<select id="f-side">${opts({ total: 'Gesamt, beide Seiten zusammen', side: 'Pro Seite' }, e.side ? 'side' : 'total')}</select></label>` : ''}
     <label>Steigerung<select id="f-rule">${opts(RULES, e.rule || 'double')}</select></label>
     <p class="s">Jede Übung und jede Variante hat ihre eigene Historie. So bleiben Werte von verschiedenen Geräten getrennt.</p>
     <button class="btn main" data-a="exSave">${e.id ? 'Änderungen speichern' : 'Übung anlegen'}</button></div>`);
@@ -378,9 +379,9 @@ const A = {
     close(); undoable('Übung gelöscht', () => { S.ex = S.ex.filter(e => e.id !== d.id); S.ex.forEach(e => { if (e.base === d.id) delete e.base; }); S.plans.forEach(p => p.days.forEach(y => { y.items = y.items.filter(i => i.ex !== d.id); })); if (S.cur) { S.cur.items = S.cur.items.filter(i => i.ex !== d.id); S.cur.i = S.cur.k = 0; } });
   },
   newEx(d) { const cb = d.cb === 'picked' ? pickCb : null; exForm({ name: d.name }, id => cb ? cb(id) : (close(), render(true), toast('Übung angelegt'))); },
-  variant(d) { const b = exById(rootOf(d.id)), cb = d.cb === 'picked' ? pickCb : null; exForm({ base: b.id, muscle: b.muscle, sec: b.sec, equip: b.equip, step: b.step, bar: b.bar, rule: b.rule }, id => cb ? cb(id) : (close(), render(true), toast('Variante angelegt'))); },
+  variant(d) { const b = exById(rootOf(d.id)), cb = d.cb === 'picked' ? pickCb : null; exForm({ base: b.id, muscle: b.muscle, sec: b.sec, equip: b.equip, step: b.step, bar: b.bar, side: b.side, rule: b.rule }, id => cb ? cb(id) : (close(), render(true), toast('Variante angelegt'))); },
   exSave() {
-    const { e, cb } = formCb, v = k => $('#f-' + k)?.value, step = parse(v('step')), bar = parse(v('bar')), set = { step: step > 0 ? step : 2.5, bar: bar >= 0 ? bar : 20, rule: v('rule') };
+    const { e, cb } = formCb, v = k => $('#f-' + k)?.value, step = parse(v('step')), bar = parse(v('bar')), set = { step: step > 0 ? step : 2.5, bar: bar >= 0 ? bar : 20, rule: v('rule'), ...(v('side') ? { side: v('side') === 'side' } : {}) };
     if (LIB.has(e.id)) { S.exo[e.id] = set; Store.save(); return cb(e.id); }
     const name = v('name').trim(); if (!name) { toast('Gib der Übung einen Namen.'); return $('#f-name').focus(); }
     const x = { id: e.id || 'x' + uid(), name, muscle: v('muscle'), sec: e.sec || [], equip: v('equip'), ...set }, base = v('base'); if (base) x.base = base;
@@ -414,21 +415,24 @@ const A = {
     const b = imp.built, map = {}; let neu = 0; close();
     if (imp.cardio) { undoable('Import fertig', () => { const ids = new Set(b.sessions.map(s => s.id)); S.sessions = S.sessions.filter(s => !ids.has(s.id)).concat(b.sessions); }); return toast(`${pl(b.sessions.length, 'Einheit', 'Einheiten')} importiert`, undoFn); }
     undoable('Import fertig', () => {
-      for (const name of b.names.keys()) { const v = imp.map[name]; if (v) map[name] = v; else { const x = { id: 'x' + L.hash(name) + uid().slice(-3), name, muscle: 'Sonstige', sec: [], equip: guessEq(name), step: 2.5, bar: 20, rule: 'double' }; S.ex.push(x); map[name] = x.id; neu++; } }
-      const keep = new Set(S.sessions.filter(s => s.ed).map(s => s.id)), ids = new Set(b.sessions.map(s => s.id)); S.sessions = S.sessions.filter(s => keep.has(s.id) || !ids.has(s.id)).concat(b.sessions.filter(s => !keep.has(s.id)).map(s => ({ ...s, items: merge(s.items.map(i => ({ ex: map[i.name], sets: i.sets }))) })));
+      for (const name of b.names.keys()) { const v = imp.map[name]; if (v) map[name] = v; else { const m = /^(.+) \(([^()]+)\)$/.exec(name), o = m && exById(imp.key.get(L.nameKey(m[1]))), g = guessEq(name), x = { id: 'x' + L.hash(name) + uid().slice(-3), name: o ? `${o.name}, ${m[2]}` : name, en: [name], muscle: o?.muscle || 'Sonstige', sec: o?.sec || [], equip: o && g === 'ot' ? o.equip : g, step: o?.step || 2.5, bar: g === 'pl' ? 0 : 20, rule: 'double', ...(o ? { base: o.base || o.id } : {}) }; S.ex.push(x); map[name] = x.id; neu++; } }
+      const keep = new Set(S.sessions.filter(s => s.ed).map(s => s.id)), ids = new Set(b.sessions.map(s => s.id)); const old = new Map(S.sessions.map(s => [s.id, s])); S.sessions = S.sessions.filter(s => keep.has(s.id) || !ids.has(s.id)).concat(b.sessions.filter(s => !keep.has(s.id)).map(s => ({ ...s, ...(old.get(s.id)?.planId ? { planId: old.get(s.id).planId, dayId: old.get(s.id).dayId } : {}), items: merge(s.items.map(i => ({ ex: map[i.name], sets: i.sets }))) })));
     });
     toast(`${pl(b.sessions.length, 'Training', 'Trainings')} importiert${neu ? `, ${pl(neu, 'Übung', 'Übungen')} neu angelegt` : ''}`, undoFn);
-    const days = L.derivePlan(S.sessions, exById);
-    if (days.length > 1) open('Plan aus deinen Trainings', `<div class="stack"><p>In den letzten Wochen wiederholen sich ${days.length} Trainingstage. Daraus entsteht ein Plan mit den Übungen und Satzzahlen vom jeweils letzten Mal. Alles bleibt änderbar.</p><div class="list">${days.map(d => `<div class="li"><span class="grow"><b>${esc(d.name)}</b><small>${esc(d.items.map(i => exName(i.ex)).join(', '))}</small></span></div>`).join('')}</div><button class="btn main" data-a="fromLog">Plan erstellen</button><button class="btn" data-a="close">Ohne Plan weiter</button></div>`);
+    const days = L.derivePlan(S.sessions, exById), ex = samePlan(days);
+    if (days.length > 1) open('Plan aus deinen Trainings', `<div class="stack"><p>${ex ? `Dein Plan „${esc(ex.name)}“ hat dieselben Tage. Du kannst ihn auf diesen Stand bringen, eigene Änderungen daran werden dabei ersetzt. ` : ''}In den letzten Wochen wiederholen sich ${days.length} Trainingstage. Daraus entsteht ein Plan mit den Übungen und Satzzahlen vom jeweils letzten Mal. Alles bleibt änderbar.</p><div class="list">${days.map(d => `<div class="li"><span class="grow"><b>${esc(d.name)}</b><small>${esc(d.items.map(i => exName(i.ex)).join(', '))}</small></span></div>`).join('')}</div><button class="btn main" data-a="fromLog">${ex ? 'Plan aktualisieren' : 'Plan erstellen'}</button><button class="btn" data-a="close">${ex ? 'Plan unverändert lassen' : 'Ohne Plan weiter'}</button></div>`);
   },
   fromLog() {
     const days = L.derivePlan(S.sessions, exById); if (!days.length) return toast('Dafür braucht es mindestens zwei Trainings mit demselben Namen.');
+    const ex = samePlan(days);
+    if (ex) { close(); ui.tab = 'train'; ui.day = null; return undoable('Plan aktualisiert', () => { ex.days.forEach(d => { d.items = days.find(x => x.name === d.name).items; }); S.plan = ex.id; }); }
     const p = { id: uid(), name: 'Mein Plan', days: days.map(({ name, items }) => ({ id: uid(), name, items })) }; close();
     S.plans.push(p); S.plan = p.id; ui.day = null; S.sessions.forEach(s => { const d = !s.demo && p.days.find(x => x.name === s.name); if (d) { s.planId = p.id; s.dayId = d.id; } });
     Store.save('all'); ui.editPlan = null; ui.tab = 'train'; render(); toast('Plan erstellt');
   },
   demo() { makeDemo(); ui.tab = 'train'; render(); }, demoOff() { undoable('Beispieldaten entfernt', () => { S.sessions = S.sessions.filter(s => !s.demo); S.ex = S.ex.filter(e => !e.demo || S.sessions.some(s => s.items.some(i => i.ex === e.id))); }); }
 };
+const samePlan = days => S.plans.find(p => p.days.length === days.length && p.days.every(d => days.some(x => x.name === d.name)));
 const eP = () => S.plans.find(p => p.id === ui.editPlan);
 const up = (a, i) => { if (i > 0) { [a[i - 1], a[i]] = [a[i], a[i - 1]]; Store.save(); render(true); } };
 const bk = () => JSON.stringify({ app: 'workout', ...S, cur: null, rest: null });
@@ -448,11 +452,12 @@ function readFile(txt) {
 function cardioView() {
   const b = imp.built = L.buildCardio(imp.rows, imp.cols, imp.unit);
   $('#imp').innerHTML = `<div class="stack"><p class="note"><b>${pl(b.sessions.length, 'Ausdauereinheit', 'Ausdauereinheiten')}</b> gefunden. Prüfe, ob die Distanzen stimmen, und ändere sonst die Einheit.</p><div class="list">${b.sessions.slice(-5).reverse().map(s => `<div class="li"><span class="grow"><b>${esc(s.name)}</b><small>${dfmt(s.start, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span><small class="num">${cardioTxt(s.cardio)}</small></div>`).join('')}</div>
-    <label>Distanz in der Datei<select id="c-unit" data-c="unit">${opts({ mi: 'Meilen', km: 'Kilometer' }, imp.unit)}</select></label>${b.sessions.length ? `<button class="btn main" data-a="doImport">${pl(b.sessions.length, 'Einheit', 'Einheiten')} importieren</button>` : ''}</div>`;
+    <label>Einheit in der Datei (die App zeigt immer km)<select id="c-unit" data-c="unit">${opts({ mi: 'Meilen', km: 'Kilometer' }, imp.unit)}</select></label>${b.sessions.length ? `<button class="btn main" data-a="doImport">${pl(b.sessions.length, 'Einheit', 'Einheiten')} importieren</button>` : ''}</div>`;
 }
 function impView() {
   const { h, rows, cols, unit } = imp, ok = cols.date >= 0 && cols.ex >= 0 && cols.r >= 0, b = imp.built = ok ? L.buildImport(rows, cols, unit) : null;
   const key = new Map(allEx().flatMap(e => [e.name, ...(e.en || [])].map(n => [L.nameKey(n), e.id])));
+  imp.key = key;
   if (b) for (const n of b.names.keys()) if (!(n in imp.map)) imp.map[n] = key.get(L.nameKey(n)) || '';
   const sel = (k, t) => `<label>${t}<select id="c-${k}" data-c="col" data-k="${k}"><option value="-1">Nicht vorhanden</option>${h.map((x, i) => `<option value="${i}"${cols[k] === i ? ' selected' : ''}>${esc(x || 'Spalte ' + (i + 1))}</option>`).join('')}</select></label>`;
   const names = b ? [...b.names].sort((x, y) => !!imp.map[x[0]] - !!imp.map[y[0]] || y[1] - x[1]) : [], un = names.filter(([n]) => !imp.map[n]).length, all = allEx().sort((x, y) => x.name.localeCompare(y.name, 'de'));

@@ -3,7 +3,7 @@
    Optional am Ende: | Grundübung, zu der diese eine Variante ist
    Gerät: bb Langhantel, db Kurzhantel, mc Maschine, pl Maschine mit Scheiben, cb Kabelzug, bw Körpergewicht, ot Sonstiges */
 const MUSCLES = ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Quadrizeps', 'Beinbeuger', 'Gesäß', 'Waden', 'Bauch', 'Unterarme', 'Sonstige'];
-const EQUIP = { bb: 'Langhantel', db: 'Kurzhantel', mc: 'Maschine', pl: 'Maschine mit Scheiben', cb: 'Kabelzug', bw: 'Körpergewicht', ot: 'Sonstiges' };
+const EQUIP = { bb: 'Langhantel', db: 'Kurzhantel', mc: 'Maschine mit Steckgewicht', pl: 'Maschine mit Scheiben', cb: 'Kabelzug', bw: 'Körpergewicht', ot: 'Sonstiges' };
 const RULES = { double: 'Erst Wiederholungen, dann Gewicht', linear: 'Jedes Training mehr Gewicht', hold: 'Kein Vorschlag, nur letzte Werte' };
 
 const LIBRARY = `
@@ -15,8 +15,8 @@ bench-db|Kurzhantel-Bankdrücken|Bench Press (Dumbbell);Dumbbell Bench Press|Bru
 bench-inc-db|Kurzhantel-Schrägbankdrücken|Incline Bench Press (Dumbbell);Incline Dumbbell Bench Press|Brust|Schultern,Trizeps|db|2
 bench-smith|Bankdrücken Multipresse|Bench Press (Smith Machine);Smith Machine Bench Press|Brust|Trizeps|bb|2.5
 bench-inc-smith|Schrägbankdrücken Multipresse|Incline Bench Press (Smith Machine);Smith Machine Incline Bench Press|Brust|Schultern,Trizeps|bb|2.5
-press-mc|Brustpresse|Chest Press (Machine);Machine Chest Press|Brust|Trizeps,Schultern|mc|5
-press-inc-mc|Schrägbrustpresse|Incline Chest Press (Machine);Machine Incline Chest Press|Brust|Schultern,Trizeps|mc|5
+press-mc|Brustpresse mit Steckgewicht|Chest Press (Machine);Machine Chest Press|Brust|Trizeps,Schultern|mc|5
+press-inc-mc|Schrägbrustpresse mit Steckgewicht|Incline Chest Press (Machine);Machine Incline Chest Press|Brust|Schultern,Trizeps|mc|5
 fly-db|Fliegende Kurzhantel|Chest Fly (Dumbbell);Dumbbell Fly|Brust||db|1
 fly-mc|Butterfly|Chest Fly (Machine);Butterfly (Pec Deck);Pec Deck;Machine Pec Deck Fly|Brust||mc|5
 fly-cb|Cable Crossover|Cable Fly Crossovers;Cable Crossover;Chest Fly (Cable);Cable Fly;Cable Standing Fly|Brust||cb|2.5
@@ -35,14 +35,14 @@ row-bb|Langhantelrudern|Bent Over Row (Barbell);Barbell Row;Bent Over Barbell Ro
 row-pendlay|Pendlay Row|Pendlay Row (Barbell);Pendlay Row|Rücken|Bizeps|bb|2.5
 row-db|Kurzhantelrudern|Dumbbell Row;Bent Over Row (Dumbbell);One Arm Dumbbell Row|Rücken|Bizeps|db|2
 row-cb|Kabelrudern sitzend|Seated Cable Row - V Grip (Cable);Seated Cable Row;Seated Row (Cable);Cable Seated Row|Rücken|Bizeps|cb|5
-row-mc|Rudermaschine sitzend|Seated Row (Machine);Machine Row;Machine Seated Row|Rücken|Bizeps|mc|5
+row-mc|Rudermaschine mit Steckgewicht|Seated Row (Machine);Machine Row;Machine Seated Row|Rücken|Bizeps|mc|5
 row-tbar|T-Bar-Rudern|T Bar Row;T-Bar Row|Rücken|Bizeps|ot|2.5
 row-chest|Rudern brustgestützt|Chest Supported Incline Row (Dumbbell);Chest Supported Row|Rücken|Bizeps|db|2
 hyper|Rückenstrecker|Back Extension (Hyperextension);Back Extension;Hyperextension;Weighted Hyperextension|Rücken|Gesäß,Beinbeuger|bw|2.5
 shrug|Shrugs|Shrug (Dumbbell);Dumbbell Shrug;Shrug (Barbell)|Rücken|Unterarme|db|2
 ohp|Schulterdrücken Langhantel|Overhead Press (Barbell);Standing Military Press (Barbell);Barbell Overhead Press|Schultern|Trizeps|bb|2.5
 ohp-db|Schulterdrücken Kurzhantel|Shoulder Press (Dumbbell);Dumbbell Shoulder Press;Overhead Press (Dumbbell);Seated Dumbbell Shoulder Press|Schultern|Trizeps|db|2
-ohp-mc|Schulterpresse|Seated Shoulder Press (Machine);Shoulder Press (Machine);Machine Shoulder Press|Schultern|Trizeps|mc|5
+ohp-mc|Schulterpresse mit Steckgewicht|Seated Shoulder Press (Machine);Shoulder Press (Machine);Machine Shoulder Press|Schultern|Trizeps|mc|5
 ohp-arnold|Arnold Press|Arnold Press (Dumbbell);Arnold Press|Schultern|Trizeps|db|2
 lateral-db|Seitheben|Lateral Raise (Dumbbell);Dumbbell Lateral Raise|Schultern||db|1
 lateral-cb|Seitheben Kabel|Lateral Raise (Cable);Cable Lateral Raise|Schultern||cb|1.25
@@ -95,7 +95,7 @@ wrist|Handgelenk-Curls|Seated Palms Up Wrist Curl;Wrist Curl|Unterarme||db|1
 press-pl|Brustpresse mit Scheiben|Plate-Loaded Chest Press;Iso-Lateral Chest Press (Machine)|Brust|Trizeps,Schultern|pl|2.5|press-mc
 press-inc-pl|Schrägbrustpresse mit Scheiben|Plate-Loaded Incline Chest Press|Brust|Schultern,Trizeps|pl|2.5|press-inc-mc
 press-dec-pl|Negativbrustpresse mit Scheiben|Plate-Loaded Decline Chest Press|Brust|Trizeps|pl|2.5|press-dec-mc
-press-dec-mc|Negativbrustpresse|Machine Decline Chest Press;Decline Chest Press (Machine)|Brust|Trizeps|mc|5
+press-dec-mc|Negativbrustpresse mit Steckgewicht|Machine Decline Chest Press;Decline Chest Press (Machine)|Brust|Trizeps|mc|5
 fly-seat-mc|Fliegende Maschine sitzend|Machine Seated Fly|Brust||mc|2.5
 fly-seat-cb|Kabel-Fliegende sitzend|Cable Seated Fly;Seated Chest Flys (Cable)|Brust||cb|2.5|fly-cb
 fly-dec-cb|Kabel-Fliegende nach unten|Cable Standing Decline Fly|Brust||cb|2.5|fly-cb
@@ -129,7 +129,7 @@ rdl-smith|Rumänisches Kreuzheben Multipresse|Smith Machine Romanian Deadlift|Be
 calf-45|Wadenheben Beinpresse 45°|Sled 45° Calf Raise|Waden||pl|10|calf-press
 `.trim().split('\n').map(l => {
   const [id, name, en, muscle, sec, equip, step, base] = l.split('|'), help = id === 'pullup-assist'; // Gewicht = Unterstützung, weniger ist schwerer
-  return { id, name, en: en.split(';'), muscle, sec: sec ? sec.split(',') : [], equip, step: +step, rule: help ? 'hold' : 'double', bar: equip === 'pl' ? 0 : id.includes('smith') ? 15 : 20, ...(help ? { assist: true } : {}), ...(base ? { base } : {}) };
+  return { id, name, en: en.split(';'), muscle, sec: sec ? sec.split(',') : [], equip, step: +step, rule: help ? 'hold' : 'double', bar: equip === 'pl' ? 0 : id.includes('smith') ? 15 : 20, ...(help ? { assist: true } : {}), ...(/^(press|ohp).*-pl$/.test(id) ? { side: true } : {}), ...(base ? { base } : {}) };
 });
 
 // Tage: [Name, [Übung, Sätze, min, max, Pause in Sekunden], ...]

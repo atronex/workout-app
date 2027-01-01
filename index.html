@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Workout-Tracker</title>
+<meta name="claude:search" content="Persönlicher Workout-Tracker fürs Gym auf Deutsch. Man trainiert nach Plan, hakt vorausgefüllte Sätze ab, bekommt Gewichtsvorschläge und einen Pausentimer, legt eigene Übungen und Varianten an und sieht den Fortschritt. Dunkelvioletter Bereich mit gezeichneter Langhantel und farbigen Scheiben. Ähnlich wie Hevy, Strong oder Caliber.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="main"><p class="boot">Deine Trainingsdaten werden geladen.</p></main>
+<div id="rest" hidden></div>
+<nav id="nav" aria-label="Bereiche"></nav>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="logic.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

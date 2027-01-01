@@ -1,1 +1,25 @@
-# workout-app
+# Workout-Tracker
+
+Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten liegen nicht in diesem Repository, sondern nur im Browser des Geräts (oder im privaten Bereich des Claude-Kontos, wenn die App dort läuft).
+
+| Datei | Inhalt |
+|---|---|
+| `logic.js` | Gewichtsvorschläge, 1RM, Auswertung, CSV-Import. Ohne Oberfläche, für eine spätere native App wiederverwendbar |
+| `data.js` | Übungsbibliothek und Planvorlagen |
+| `store.js` | Speichern und Abgleich |
+| `app.js`, `style.css`, `index.html` | Oberfläche |
+| `sw.js`, `manifest.webmanifest` | Offline-Betrieb und Home-Bildschirm |
+| `test/` | Tests: `node --test test/logic.test.js` |
+
+## Online stellen mit GitHub Pages
+
+Settings → Pages → Branch `main`, Ordner `/ (root)` → Save. Danach die Adresse in Safari öffnen und über Teilen → „Zum Home-Bildschirm“ installieren.
+
+Nach Änderungen die Versionsnummer `workout-v1` in `sw.js` erhöhen.
+
+## Gewichtsvorschläge
+
+- **Erst Wiederholungen, dann Gewicht:** Erreichen alle Sätze die Obergrenze, steigt das Gewicht um den kleinsten Schritt der Übung. Sonst ist das Ziel eine Wiederholung mehr.
+- **Jedes Training mehr Gewicht:** Steigt, sobald alle Sätze die Untergrenze erreichen.
+- Zweimal hintereinander unter der Untergrenze: 10 % leichter.
+- Jede Variante einer Übung hat ihre eigene Historie.

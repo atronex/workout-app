@@ -71,6 +71,17 @@ function gear(ex, w, side = ex && modeOf(ex)) {
   return svg(one(32, 65) + one(198, 65), !w ? '' : side ? `Zusammen ${kg(w * 2)}` : `Je Hantel ${kg(w)}`);
 }
 
+// ---------- Bilder ----------
+// Übungen mit eigenem Bild zeigen das Gerät, alle anderen die Figur mit markierten Muskeln.
+const HAS = new Set(IMAGES.ex), MAPS = new Set(IMAGES.maps), LOW = new Set(['Quadrizeps', 'Beinbeuger', 'Gesäß', 'Waden']), BACK = new Set(['Rücken', 'Trizeps', 'Beinbeuger', 'Gesäß', 'Waden']);
+const mapKey = (m, sec = []) => { const k = 'm' + [m, ...[...sec].sort((a, b) => MUSCLES.indexOf(a) - MUSCLES.indexOf(b))].map(x => MUSCLES.indexOf(x)).join('-'); return MAPS.has(k) ? k : MAPS.has('m' + MUSCLES.indexOf(m)) ? 'm' + MUSCLES.indexOf(m) : 'm'; };
+const picOf = e => HAS.has(e.id) ? e.id : e.base && !LIB.has(e.id) && HAS.has(e.base) && exById(e.base)?.equip === e.equip ? e.base : null;
+const thumb = e => picOf(e) ? `<img class="th" src="img/${picOf(e)}.webp" alt="" loading="lazy" width="64" height="64">`
+  : `<img class="th ${LOW.has(e.muscle) ? 'lo' : 'hi'}" src="img/${mapKey(e.muscle, e.sec)}-${BACK.has(e.muscle) ? 'b' : 'f'}.webp" alt="" loading="lazy" width="64" height="64">`;
+const figure = e => `<div class="fig">${picOf(e) ? `<img src="img/${picOf(e)}.webp" alt="Darstellung ${esc(e.name)}">` : ''}<div class="maps"><img src="img/${mapKey(e.muscle, e.sec)}-f.webp" alt="Muskeln von vorne"><img src="img/${mapKey(e.muscle, e.sec)}-b.webp" alt="Muskeln von hinten"></div></div>`;
+// Figur zum Antippen: zeigt vorne und hinten, IMAGES.hit ordnet jede Stelle einem Muskel zu
+const bodyPick = cb => `<div class="body ${ui.mus ? 'set' : ''}" id="body">${['f', 'b'].map(v => `<button data-a="tapBody" data-v="${v}" data-cb="${cb}" aria-label="Muskel auf der Figur wählen, ${v === 'f' ? 'Vorderseite' : 'Rückseite'}"><img src="img/${ui.mus ? mapKey(ui.mus) : 'm'}-${v}.webp" alt=""></button>`).join('')}</div>`;
+
 // ---------- Bausteine ----------
 const I = {
   train: '<path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/>', ex: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
@@ -135,13 +146,15 @@ function lastNote(it) {
 
 // ---------- Übungen ----------
 function exRows(cb) {
-  const q = L.norm(ui.q), hit = e => (!ui.mus || e.muscle === ui.mus) && (!q || L.norm(e.name + ' ' + EQUIP[e.equip] + ' ' + (e.en || []).join(' ')).includes(q));
-  const all = allEx(), rows = [], seen = new Set();
-  const row = (e, sub) => { seen.add(e.id); rows.push(`<button class="li ${sub ? 'sub' : ''}" data-a="${cb}" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${EQUIP[e.equip]}${sub ? `, Variante von ${esc(exName(e.base))}` : ''}</small></span></button>`); };
-  all.filter(e => !e.base || !exById(e.base)).sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach(e => { if (hit(e)) row(e); all.filter(v => v.base === e.id && hit(v)).forEach(v => row(v, true)); });
-  return (rows.join('') || '<p class="s" style="padding-block:16px">Keine Übung gefunden.</p>') + (ui.q.trim() ? `<button class="li" data-a="newEx" data-name="${esc(ui.q.trim())}" data-cb="${cb}"><span class="grow"><b>„${esc(ui.q.trim())}“ neu anlegen</b></span></button>` : '');
+  const q = L.norm(ui.q), mine = new Set([...S.plans.flatMap(p => p.days.flatMap(d => d.items.map(i => i.ex))), ...(S.cur?.items.map(i => i.ex) || [])]);
+  const match = e => (q ? true : !ui.mus || e.muscle === ui.mus) && (!q || L.norm(e.name + ' ' + EQUIP[e.equip] + ' ' + (e.en || []).join(' ')).includes(q));
+  const hit = e => match(e) && (q || ui.all || CORE.has(e.id) || mine.has(e.id) || !LIB.has(e.id));
+  const all = allEx(), more = q || ui.all ? 0 : all.filter(e => match(e) && !hit(e)).length, rows = [], seen = new Set();
+  const row = (e, sub) => { seen.add(e.id); rows.push(`<button class="li ${sub ? 'sub' : ''}" data-a="${cb}" data-id="${esc(e.id)}">${thumb(e)}<span class="grow"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${EQUIP[e.equip]}${sub ? `, Variante von ${esc(exName(e.base))}` : ''}</small></span></button>`); };
+  all.filter(e => !e.base || !exById(e.base)).sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach(e => { const h = hit(e); if (h) row(e); all.filter(v => v.base === e.id && hit(v)).forEach(v => row(v, h)); });
+  return (rows.join('') || '<p class="s" style="padding-block:16px">Keine Übung gefunden.</p>') + (ui.q.trim() ? `<button class="li" data-a="newEx" data-name="${esc(ui.q.trim())}" data-cb="${cb}"><span class="grow"><b>„${esc(ui.q.trim())}“ neu anlegen</b></span></button>` : '') + (more ? `<button class="li" data-a="allEx" data-cb="${cb}"><span class="grow"><b>${more} weitere anzeigen</b><small>Seltenere Übungen${ui.mus ? ` für ${esc(ui.mus)}` : ''}</small></span></button>` : '');
 }
-const exFilter = cb => `<input id="q" data-c="q" data-cb="${cb}" type="search" value="${esc(ui.q)}" placeholder="Übung suchen" aria-label="Übung suchen" autocomplete="off"><div class="chips" style="padding-block:10px">${['', ...MUSCLES].map(m => `<button class="chip" data-a="mus" data-m="${m}" data-cb="${cb}" aria-pressed="${ui.mus === m}">${m || 'Alle'}</button>`).join('')}</div><div class="list" id="exlist">${exRows(cb)}</div>`;
+const exFilter = cb => `<input id="q" data-c="q" data-cb="${cb}" type="search" value="${esc(ui.q)}" placeholder="Übung suchen" aria-label="Übung suchen" autocomplete="off">${bodyPick(cb)}<div class="chips" style="padding-block:10px">${['', ...MUSCLES].map(m => `<button class="chip" data-a="mus" data-m="${m}" data-cb="${cb}" aria-pressed="${ui.mus === m}">${m || 'Alle'}</button>`).join('')}</div><div class="list" id="exlist">${exRows(cb)}</div>`;
 const vEx = () => `${head('Übungen')}<div class="in"><button class="btn main wide" style="margin-bottom:12px" data-a="newEx" data-name="">Neue Übung anlegen</button>${exFilter('exInfo')}<div class="end"></div></div>`;
 
 // ---------- Pläne ----------
@@ -151,7 +164,7 @@ function vPlans() {
     <section class="sec"><h2>Neuer Plan</h2><div class="list">${L.derivePlan(S.sessions, exById).length > 1 ? '<button class="li" data-a="fromLog"><span class="grow"><b>Aus meinen letzten Trainings</b><small>Übernimmt wiederkehrende Tage mit Übungen und Sätzen</small></span></button>' : ''}${TEMPLATES.map((t, i) => `<button class="li" data-a="tpl" data-i="${i}"><span class="grow"><b>${t.name}</b><small>${t.info}</small></span></button>`).join('')}<button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Leerer Plan</b></span></button></div></section></div>`;
   return `<header class="top in"><h1>Plan bearbeiten</h1><button class="btn main" data-a="editPlan" data-id="">Fertig</button></header><div class="in"><label>Name des Plans<input id="pn" data-c="pname" value="${esc(p.name)}"></label>
   ${p.days.map((d, di) => `<section class="sec"><div class="row"><input id="dn${di}" aria-label="Name des Tages" data-c="dname" data-d="${di}" value="${esc(d.name)}" style="font-weight:700;font-size:18px">${ib('up', 'dayUp', 'Tag nach oben', `data-d="${di}"`)}${ib('x', 'dayDel', 'Tag löschen', `data-d="${di}"`)}</div>
-    ${d.items.map((it, i) => `<div class="pi"><div class="row"><b class="grow">${esc(exName(it.ex))}</b>${ib('swap', 'pSwap', 'Übung ersetzen', `data-d="${di}" data-i="${i}"`)}${ib('up', 'pUp', 'Nach oben', `data-d="${di}" data-i="${i}"`)}${ib('x', 'pDel', 'Übung entfernen', `data-d="${di}" data-i="${i}"`)}</div>
+    ${d.items.map((it, i) => `<div class="pi"><div class="row">${exById(it.ex) ? thumb(exById(it.ex)) : ''}<b class="grow">${esc(exName(it.ex))}</b>${ib('swap', 'pSwap', 'Übung ersetzen', `data-d="${di}" data-i="${i}"`)}${ib('up', 'pUp', 'Nach oben', `data-d="${di}" data-i="${i}"`)}${ib('x', 'pDel', 'Übung entfernen', `data-d="${di}" data-i="${i}"`)}</div>
       <div class="f num">${[['sets', 'Sätze'], ['min', 'Wdh. ab'], ['max', 'bis'], ['rest', 'Pause s']].map(([k, t]) => `<label>${t}<input id="p${di}-${i}-${k}" data-c="pnum" data-d="${di}" data-i="${i}" data-k="${k}" inputmode="numeric" value="${it[k]}"></label>`).join('')}</div></div>`).join('')}
     <button class="btn" style="margin-top:12px" data-a="pAdd" data-d="${di}">+ Übung</button></section>`).join('')}
   <div class="sec row wrap"><button class="btn main" data-a="dayAdd">+ Trainingstag</button><button class="btn" data-a="planCopy">Plan kopieren</button><button class="btn bad" data-a="planDel">Plan löschen</button></div><div class="end"></div></div>`;
@@ -267,7 +280,12 @@ document.addEventListener('visibilitychange', () => { wake(); tick(); });
 
 // ---------- Auswahl und Formulare ----------
 let pickCb = null, formCb = null;
-function pick(title, cb, before = '') { pickCb = cb; ui.q = ''; ui.mus = ''; open(title, before + exFilter('picked')); }
+function setMus(m, cb) {
+  ui.mus = m; ui.q = ''; $('#q').value = ''; $('#body').outerHTML = bodyPick(cb);
+  document.querySelectorAll('[data-a=mus]').forEach(c => { const on = c.dataset.m === m; c.setAttribute('aria-pressed', on); if (on) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - 16; });
+  $('#exlist').innerHTML = exRows(cb);
+}
+function pick(title, cb, before = '', mus = '') { pickCb = cb; ui.q = ''; ui.mus = mus; ui.all = false; open(title, before + exFilter('picked')); }
 function exForm(e, cb) {
   formCb = { e, cb };
   const lib = LIB.has(e.id), bases = allEx().filter(x => !x.base && x.id !== e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), hasKids = e.id && allEx().some(x => x.base === e.id);
@@ -295,7 +313,7 @@ function advance() {
 
 // ---------- Aktionen ----------
 const A = {
-  tab(d) { ui.tab = d.k; ui.q = ''; ui.mus = ''; if (d.k !== 'plans') ui.editPlan = null; render(); },
+  tab(d) { ui.tab = d.k; ui.q = ''; ui.mus = ''; ui.all = false; if (d.k !== 'plans') ui.editPlan = null; render(); },
   reload() { location.reload(); }, close, undo() { const f = undoFn; $('#toast').hidden = true; f?.(); },
   day(d) { ui.day = d.id; render(true); }, allLog() { ui.allLog = true; render(true); },
   tpl(d) {
@@ -343,11 +361,11 @@ const A = {
   addEx() { pick('Übung hinzufügen', id => { S.cur.items.push(mkItem(id, { sets: 3, min: 8, max: 12, rest: 90 })); S.cur.i = S.cur.items.length - 1; S.cur.k = 0; close(); Store.save(); render(); }); },
   swap() {
     const id = curItem().ex, fam = familyOf(id).filter(e => e.id !== id);
-    pick('Übung tauschen', swapTo, `<p class="s" style="padding-bottom:10px">Gerät besetzt oder anders? Lege eine Variante an, dann bleibt die Historie von ${esc(exName(id))} sauber.</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(id)}" data-cb="picked">Neue Variante anlegen</button>${fam.map(e => `<button class="btn" data-a="picked" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div>`);
+    pick('Übung tauschen', swapTo, `<p class="s" style="padding-bottom:10px">Gerät besetzt oder anders? Lege eine Variante an, dann bleibt die Historie von ${esc(exName(id))} sauber.</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(id)}" data-cb="picked">Neue Variante anlegen</button>${fam.map(e => `<button class="btn" data-a="picked" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div>`, exById(id)?.muscle);
   },
   exMenu() {
     const it = curItem();
-    open(exName(it.ex), `<div class="stack"><div class="pi" style="border:0;padding:0"><div class="f num">${[['sets', 'Sätze'], ['min', 'Wdh. ab'], ['max', 'bis'], ['rest', 'Pause s']].filter(x => x[0] !== 'sets').map(([k, t]) => `<label>${t}<input id="m-${k}" data-c="sch" data-k="${k}" inputmode="numeric" value="${it.sch[k]}"></label>`).join('')}</div></div>
+    open(exName(it.ex), `<div class="stack">${exById(it.ex) ? figure(exById(it.ex)) : ''}<div class="pi" style="border:0;padding:0"><div class="f num">${[['sets', 'Sätze'], ['min', 'Wdh. ab'], ['max', 'bis'], ['rest', 'Pause s']].filter(x => x[0] !== 'sets').map(([k, t]) => `<label>${t}<input id="m-${k}" data-c="sch" data-k="${k}" inputmode="numeric" value="${it.sch[k]}"></label>`).join('')}</div></div>
       <div class="row wrap"><button class="btn" data-a="exEdit" data-id="${esc(it.ex)}">Schritt und Steigerung</button><button class="btn" data-a="exProg" data-id="${esc(it.ex)}">Fortschritt ansehen</button></div><button class="btn bad" data-a="rmEx">Übung aus diesem Training entfernen</button></div>`);
   },
   rmEx() { close(); undoable('Übung entfernt', () => { S.cur.items.splice(S.cur.i, 1); S.cur.i = Math.max(0, Math.min(S.cur.i, S.cur.items.length - 1)); const k = curItem()?.sets.findIndex(s => !s.done) ?? 0; S.cur.k = Math.max(0, k); }); },
@@ -383,11 +401,16 @@ const A = {
   },
   sessDel(d) { close(); undoable('Training gelöscht', () => { S.sessions = S.sessions.filter(s => s.id !== d.id); }); },
 
-  mus(d, el) { ui.mus = d.m; el.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === el)); $('#exlist').innerHTML = exRows(d.cb); },
+  mus(d) { setMus(d.m, d.cb); },
+  tapBody(d, el, e) {
+    if (!e.clientX) return; const b = el.firstChild.getBoundingClientRect(), g = IMAGES.hit[d.v], c = g[Math.floor((e.clientY - b.top) / b.height * g.length)]?.[Math.floor((e.clientX - b.left) / b.width * g[0].length)];
+    const m = c && c !== '.' ? MUSCLES['abcdefghijk'.indexOf(c)] : ''; setMus(m === ui.mus ? '' : m, d.cb);
+  },
+  allEx(d) { ui.all = true; $('#exlist').innerHTML = exRows(d.cb); },
   picked(d) { pickCb?.(d.id); },
   exInfo(d) {
     const e = exById(d.id), h = L.historyOf(S.sessions, e.id)[0], kids = allEx().filter(x => x.base === e.id);
-    open(e.name, `<div class="stack"><p>${esc(e.muscle)}${e.sec?.length ? `, hilft auch: ${esc(e.sec.join(', '))}` : ''}. ${EQUIP[e.equip]}, Schritt ${kg(e.step)}.<br>${h ? `Zuletzt am ${dfmt(h.ts)}: ${h.sets.map(s => `${fmt(s.w)} × ${s.r}`).join(', ')}` : 'Noch nicht trainiert.'}</p>${kids.length ? `<p class="s">Varianten: ${esc(kids.map(k => k.name).join(', '))}</p>` : ''}
+    open(e.name, `<div class="stack">${figure(e)}<p>${esc(e.muscle)}${e.sec?.length ? `, hilft auch: ${esc(e.sec.join(', '))}` : ''}. ${EQUIP[e.equip]}, Schritt ${kg(e.step)}.<br>${h ? `Zuletzt am ${dfmt(h.ts)}: ${h.sets.map(s => `${fmt(s.w)} × ${s.r}`).join(', ')}` : 'Noch nicht trainiert.'}</p>${kids.length ? `<p class="s">Varianten: ${esc(kids.map(k => k.name).join(', '))}</p>` : ''}
       <button class="btn main" data-a="variant" data-id="${esc(e.base || e.id)}">Variante anlegen</button><button class="btn" data-a="exEdit" data-id="${esc(e.id)}">Bearbeiten</button>${h ? `<button class="btn" data-a="exProg" data-id="${esc(e.id)}">Fortschritt ansehen</button>` : ''}${LIB.has(e.id) ? '' : `<button class="btn bad" data-a="exDel" data-id="${esc(e.id)}">Übung löschen</button>`}</div>`);
   },
   exProg(d) { close(); ui.prog = d.id; ui.tab = 'prog'; render(); },
@@ -415,7 +438,7 @@ const A = {
   dayDel(d) { undoable('Tag gelöscht', () => eP().days.splice(d.d, 1)); }, dayUp(d) { up(eP().days, +d.d); },
   pUp(d) { up(eP().days[d.d].items, +d.i); }, pDel(d) { undoable('Übung entfernt', () => eP().days[d.d].items.splice(d.i, 1)); },
   pAdd(d) { pick('Übung hinzufügen', id => { eP().days[d.d].items.push({ ex: id, sets: 3, min: 8, max: 12, rest: 90 }); close(); Store.save(); render(true); }); },
-  pSwap(d) { pick('Übung ersetzen', id => { eP().days[d.d].items[d.i].ex = id; close(); Store.save(); render(true); }); },
+  pSwap(d) { pick('Übung ersetzen', id => { eP().days[d.d].items[d.i].ex = id; close(); Store.save(); render(true); }, '', exById(eP().days[d.d].items[d.i].ex)?.muscle); },
 
   progPick() { pick('Übung auswählen', id => { ui.prog = id; close(); render(); }); }, metric(d) { ui.metric = d.k; render(true); }, range(d) { ui.range = +d.k; render(true); }, cmp() { ui.cmp = !ui.cmp; render(true); },
 
@@ -492,7 +515,7 @@ const C = {
   w(el, e) { curSet().w = parse(el.value); if (curSet().w < 0) curSet().w = 0; live(); if (e.type === 'change') { el.value = fmt(curSet().w); Store.save(); } },
   r(el, e) { const v = Math.round(parse(el.value) || 0); curSet().r = v > 0 ? Math.min(v, 999) : null; live(); if (e.type === 'change') Store.save(); },
   note(el) { curItem().note = el.value; Store.save(); }, sch(el, e) { if (e.type === 'change') num(curItem().sch, el); },
-  q(el, e) { if (e.type === 'input') { ui.q = el.value; $('#exlist').innerHTML = exRows(el.dataset.cb); } },
+  q(el, e) { if (e.type === 'input') { ui.q = el.value; $('#body').hidden = !!ui.q.trim(); $('#exlist').innerHTML = exRows(el.dataset.cb); } },
   pname(el) { eP().name = el.value; Store.save(); }, dname(el) { eP().days[el.dataset.d].name = el.value; Store.save(); },
   pnum(el, e) { if (e.type === 'change') { const it = eP().days[el.dataset.d].items[el.dataset.i]; num(it, el); ['min', 'max'].forEach(k => { $(`#p${el.dataset.d}-${el.dataset.i}-${k}`).value = it[k]; }); } },
   sset(el, e) { if (e.type !== 'change') return; const d = el.dataset, s = S.sessions.find(x => x.id === d.id).items[d.i].sets[d.k], v = parse(el.value); if (v != null && (d.f === 'w' ? v >= 0 : v >= 1)) { s[d.f] = d.f === 'r' ? Math.round(v) : v; S.sessions.find(x => x.id === d.id).ed = true; Store.save('all'); render(true); } el.value = fmt(s[d.f]); },
@@ -500,7 +523,7 @@ const C = {
   col(el, e) { if (e.type === 'change') { imp.cols[el.dataset.k] = +el.value; impView(); } }, unit(el, e) { if (e.type === 'change') { imp.unit = el.value; imp.cardio ? cardioView() : impView(); } }, imap(el) { imp.map[el.dataset.n] = el.value; }
 };
 function num(o, el) { const k = el.dataset.k, v = Math.round(parse(el.value) ?? -1); if (v >= (k === 'rest' ? 0 : 1) && v <= (k === 'sets' ? 20 : 900)) { o[k] = v; if (k === 'min' && o.max < v) o.max = v; if (k === 'max' && o.min > v) o.min = v; Store.save(); } el.value = o[k]; }
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset, b, e); });
 for (const t of ['input', 'change']) document.addEventListener(t, e => { const k = e.target.dataset?.c; if (k) C[k]?.(e.target, e); });
 document.addEventListener('focusin', e => { if (e.target.matches('.step input, .pi input')) e.target.select(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])')) e.target.blur(); });

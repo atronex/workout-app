@@ -132,6 +132,13 @@ calf-45|Wadenheben Beinpresse 45°|Sled 45° Calf Raise|Waden||pl|10|calf-press
   return { id, name, en: en.split(';'), muscle, sec: sec ? sec.split(',') : [], equip, step: +step, rule: help ? 'hold' : 'double', bar: equip === 'pl' ? 0 : id.includes('smith') ? 15 : 20, ...(help ? { assist: true } : {}), ...(/^(press|ohp).*-pl$/.test(id) ? { side: true } : {}), ...(base ? { base } : {}) };
 });
 
+// Grundauswahl: diese Übungen stehen sofort in der Liste, dazu alles aus den eigenen Plänen.
+// Der Rest bleibt über die Suche, "Alle anzeigen" und den Import erreichbar.
+const CORE = new Set(('bench bench-db press-mc press-inc-mc press-pl press-inc-pl fly-mc dip ' +
+  'lat row-cb row-mc pullup deadlift hyper pullover-bent ohp-mc ohp-pl ohp-db lateral-db lateral-mc rear-mc facepull ' +
+  'curl-db curl-inc curl-mc curl-hammer-cb tri-push tri-rope tri-uni tri-ext-cb ' +
+  'squat legpress-45 legpress-seat legext legcurl-sit legcurl-lie rdl hipthrust-mc abduct adduct calf-stand calf-sit crunch-mc legraise').split(' '));
+
 // Tage: [Name, [Übung, Sätze, min, max, Pause in Sekunden], ...]
 const TEMPLATES = [
   { name: 'Push Pull Beine', info: '3 Tage im Wechsel, auch 6-mal pro Woche möglich', days: [

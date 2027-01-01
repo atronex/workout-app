@@ -9,6 +9,8 @@ Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten l
 | `store.js` | Speichern und Abgleich |
 | `app.js`, `style.css`, `index.html` | Oberfläche |
 | `sw.js`, `manifest.webmanifest` | Offline-Betrieb und Home-Bildschirm |
+| `img/`, `images.js` | Gerenderte Bilder und Tippflächen der Figur |
+| `render/` | Der 3D-Baukasten dazu: Szenen in `scenes.js`, rendern mit `python3 render/build.py` |
 | `test/` | Tests: `node --test test/logic.test.js` |
 
 ## Online stellen mit GitHub Pages

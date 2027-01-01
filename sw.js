@@ -1,13 +1,16 @@
-/* Offline-Speicher: zeigt sofort die gespeicherte Version und holt im Hintergrund die neue. */
-const CACHE = 'workout-v3', FILES = ['./', 'index.html', 'style.css', 'logic.js', 'data.js', 'store.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+/* Offline-Speicher: Jede Version liegt vollständig in ihrem eigenen Speicher.
+   Ändert sich die Nummer, lädt der Browser alles neu und die App zeigt "Neue Version". */
+const VERSION = '1.3', CACHE = 'workout-' + VERSION;
+const FILES = ['./', 'index.html', 'style.css', 'version.js', 'logic.js', 'data.js', 'store.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('workout-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; });
-    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-    return net;
+    if (hit) return hit;
+    const r = await fetch(e.request);
+    if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); // z. B. Schriften
+    return r;
   }));
 });

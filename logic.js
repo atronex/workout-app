@@ -16,11 +16,12 @@
   }
 
   // Alle abgeschlossenen Einheiten einer Übung, neueste zuerst
+  // api.factor(exId, item): rechnet Gewichte in die gewählte Zählweise um (pro Seite oder gesamt)
   function historyOf(sessions, exId, beforeTs = Infinity) {
     const out = [];
     for (const s of sessions) {
       if (!s.end || s.start >= beforeTs) continue;
-      const sets = s.items.filter(i => i.ex === exId).flatMap(i => working(i.sets));
+      const sets = s.items.filter(i => i.ex === exId).flatMap(i => { const f = api.factor(exId, i), w = working(i.sets); return f === 1 ? w : w.map(x => ({ ...x, w: Math.round((x.w || 0) * f * 1000) / 1000 })); });
       if (sets.length) out.push({ id: s.id, ts: s.start, sets });
     }
     return out.sort((a, b) => b.ts - a.ts);
@@ -294,6 +295,6 @@
     return { sessions: [...by.values()].sort((a, b) => a.start - b.start), names, skipped, nsets };
   }
 
-  const api = { isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
+  const api = { factor: () => 1, isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof self !== 'undefined' ? self : this);

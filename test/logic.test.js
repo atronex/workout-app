@@ -64,3 +64,10 @@ test('Plan aus dem Verlauf: Reihenfolge nach Wochentag im Namen', () => {
   const p = L.derivePlan([s('pull / friday', 3), s('pull / friday', 10), s('upper / monday', 7), s('upper / monday', 14), s('einmalig', 9)], () => ({}));
   a.deepEqual(p.map(d => d.name), ['upper / monday', 'pull / friday']); a.deepEqual([p[0].items[0].sets, p[0].items[0].min, p[0].items[0].max], [2, 8, 10]);
 });
+test('Versionsnummer in version.js und sw.js gleich', () => {
+  const v = f => /VERSION = '([^']+)'/.exec(require('node:fs').readFileSync(__dirname + '/../' + f, 'utf8'))[1]; a.equal(v('version.js'), v('sw.js'));
+});
+test('Zählweise: Verlauf wird umgerechnet', () => {
+  const S = [{ id: 1, start: 1, end: 2, items: [{ ex: 'a', side: true, sets: [{ w: 50, r: 8 }] }] }, { id: 2, start: 3, end: 4, items: [{ ex: 'a', side: false, sets: [{ w: 90, r: 8 }] }] }];
+  L.factor = (id, i) => i.side ? 2 : 1; a.deepEqual(L.historyOf(S, 'a').map(h => h.sets[0].w), [90, 100]); L.factor = () => 1;
+});

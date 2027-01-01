@@ -1,2 +1,3 @@
-/* Bei jeder Änderung hier UND in sw.js erhöhen (ein Test prüft, dass beide gleich sind). */
-const VERSION = '1.4', VERSION_DATE = '2. Jänner 2027';
+/* Version = Jahr.Monat.Tag.Nummer des Uploads an diesem Tag.
+   Bei jedem Upload hier UND in sw.js ändern (ein Test prüft, dass beide gleich sind). */
+const VERSION = '2027.1.2.2';

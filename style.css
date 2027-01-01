@@ -42,6 +42,8 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute)}label>input
 .note{padding:12px 14px;border-radius:10px;background:var(--soft);font-size:15px}
 .end{height:36px}
 
+.corner{display:grid;justify-items:end;flex:none}.corner .ico{justify-items:end}.corner small{font-size:13px;line-height:1;margin-top:-4px}
+
 /* Bilder */
 .th{width:64px;height:64px;flex:none;border-radius:10px;background:#efe6f3;object-fit:cover}.th.hi{object-position:50% 12%}.th.lo{object-position:50% 88%}.pi .th{width:48px;height:48px}
 .fig{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;justify-content:center}.fig img{display:block;border-radius:12px;background:#efe6f3}.fig>img{width:100%;aspect-ratio:1;object-fit:contain}

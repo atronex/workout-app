@@ -17,7 +17,7 @@ Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten l
 
 Settings → Pages → Branch `main`, Ordner `/ (root)` → Save. Danach die Adresse in Safari öffnen und über Teilen → „Zum Home-Bildschirm“ installieren.
 
-Nach Änderungen die Versionsnummer in `version.js` und `sw.js` erhöhen. Die App zeigt sie oben rechts und meldet neue Versionen selbst.
+Version = Jahr.Monat.Tag.Nummer des Uploads an diesem Tag, z. B. `2027.1.2.2`. Bei jedem Upload in `version.js` und `sw.js` ändern. Die App zeigt sie oben rechts und meldet neue Versionen selbst.
 
 ## Gewichtsvorschläge
 

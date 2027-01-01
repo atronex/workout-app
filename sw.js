@@ -1,6 +1,6 @@
 /* Offline-Speicher: Jede Version liegt vollständig in ihrem eigenen Speicher.
    Ändert sich die Nummer, lädt der Browser alles neu und die App zeigt "Neue Version". */
-const VERSION = '1.4', CACHE = 'workout-' + VERSION;
+const VERSION = '2027.1.2.2', CACHE = 'workout-' + VERSION;
 importScripts('images.js');
 const FILES = ['./', 'index.html', 'style.css', 'version.js', 'logic.js', 'data.js', 'images.js', 'store.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 const PICS = [...IMAGES.ex, ...IMAGES.maps.flatMap(m => [m + '-f', m + '-b'])].map(n => 'img/' + n + '.webp');

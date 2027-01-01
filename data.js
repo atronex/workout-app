@@ -62,7 +62,6 @@ curl-preacher|Scottcurls|Preacher Curl (Barbell);Preacher Curl (Dumbbell);Preach
 curl-mc|Bizepsmaschine|Bicep Curl (Machine);Preacher Curl (Machine);Machine Preacher Curl|Bizeps||mc|2.5
 tri-push|Trizepsdrücken Kabel|Triceps Pushdown;Tricep Pushdown;Triceps Extension (Cable);Cable Tricep Pushdown|Trizeps||cb|2.5
 tri-rope|Trizepsdrücken Seil|Triceps Rope Pushdown;Rope Pushdown;Cable Tricep Pushdown (With Rope Attachment)|Trizeps||cb|2.5
-tri-over|Trizepsstrecken über Kopf|Overhead Triceps Extension (Cable);Overhead Tricep Extension|Trizeps||cb|2.5
 tri-over-db|Trizepsstrecken Kurzhantel|Triceps Extension (Dumbbell)|Trizeps||db|1
 skull|Skull Crushers|Skullcrusher (Barbell);Skull Crusher;Skullcrusher|Trizeps||ot|2.5
 squat|Kniebeuge|Squat (Barbell);Barbell Squat;Back Squat;Barbell Back Squat|Quadrizeps|Gesäß|bb|2.5
@@ -117,7 +116,8 @@ rear-cb-uni|Reverse Flys Kabel einarmig|Cable Single Arm Reverse Fly|Schultern|R
 curl-seat|Kurzhantel-Curls sitzend|Dumbbell Seated Curl;Seated Dumbbell Curl|Bizeps|Unterarme|db|1|curl-db
 curl-hammer-cb|Hammercurls am Kabel|Cable Hammer Curl;Rope Cable Curl|Bizeps|Unterarme|cb|2.5
 curl-rev-cb|Reverse Curls Kabel|Cable Reverse Curl;Reverse Curl (Cable)|Unterarme|Bizeps|cb|2.5
-tri-ext-cb|Trizepsstrecken Kabel|Cable Tricep Extension|Trizeps||cb|2.5
+tri-ext-cb|Overhead-Trizepsstrecken Seil|Cable Tricep Extension;Overhead Triceps Extension (Cable);Overhead Tricep Extension|Trizeps||cb|2.5
+tri-ext-sz|Overhead-Trizepsstrecken SZ-Stange|Cable Overhead Triceps Extension (EZ Bar)|Trizeps||cb|2.5|tri-ext-cb
 tri-ext-bent|Trizepsstrecken Kabel vorgebeugt|Cable Bent-Over Tricep Extension|Trizeps||cb|2.5|tri-ext-cb
 tri-uni|Trizepsdrücken einarmig|Cable Single Arm Tricep Pushdown;Single Arm Triceps Pushdown (Cable)|Trizeps||cb|1.25|tri-push
 tri-kick-cb|Trizeps-Kickbacks Kabel|Cable Single Arm Standing Tricep Kickback|Trizeps||cb|1.25
@@ -136,7 +136,7 @@ calf-45|Wadenheben Beinpresse 45°|Sled 45° Calf Raise|Waden||pl|10|calf-press
 // Der Rest bleibt über die Suche, "Alle anzeigen" und den Import erreichbar.
 const CORE = new Set(('bench bench-db press-mc press-inc-mc press-pl press-inc-pl fly-mc dip ' +
   'lat row-cb row-mc pullup deadlift hyper pullover-bent ohp-mc ohp-pl ohp-db lateral-db lateral-mc rear-mc facepull ' +
-  'curl-db curl-inc curl-mc curl-hammer-cb tri-push tri-rope tri-uni tri-ext-cb ' +
+  'curl-db curl-inc curl-mc curl-hammer-cb tri-push tri-rope tri-uni tri-ext-cb tri-ext-sz ' +
   'squat legpress-45 legpress-seat legext legcurl-sit legcurl-lie rdl hipthrust-mc abduct adduct calf-stand calf-sit crunch-mc legraise').split(' '));
 
 // Tage: [Name, [Übung, Sätze, min, max, Pause in Sekunden], ...]

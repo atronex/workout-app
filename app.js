@@ -92,7 +92,7 @@ const I = {
 const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 const ib = (k, a, label, d = '') => `<button class="ico" data-a="${a}" ${d} aria-label="${label}">${ic(k)}</button>`;
 const opts = (o, sel) => (Array.isArray(o) ? o.map(x => [x, x]) : Object.entries(o)).map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
-const corner = () => `<div class="row" style="gap:2px;flex:none"><small class="num">v${VERSION}</small>${ib('data', 'data', 'Daten: Import und Backup')}</div>`;
+const corner = () => `<div class="corner">${ib('data', 'data', 'Daten: Import und Backup')}<small class="num">v${VERSION}</small></div>`;
 const head = t => `<header class="top in"><h1>${t}</h1>${corner()}</header>`;
 
 // ---------- Training: Start ----------
@@ -194,7 +194,7 @@ function vProg() {
    ${series.length > 1 ? `<p class="leg">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.e.name)}</span>`).join('')}</p>` : ''}
    <div class="best num" style="margin-top:12px">${[[ex.assist ? 'Meiste Hilfe' : 'Schwerster Satz', b.w && b.w.w ? kg(b.w.w) : '–', b.w && b.w.w ? `× ${b.w.r}, ${dfmt(b.w.ts, day)}` : ''], ['Bestes 1RM', b.e && !noW ? kg(r1(b.e.e)) : '–', b.e && !noW ? `${fmt(b.e.w)} × ${b.e.r}, ${dfmt(b.e.ts, day)}` : ''], ['Meiste Wdh.', b.r ? b.r.r : '–', b.r ? `${b.r.w ? kg(b.r.w) + ', ' : ''}${dfmt(b.r.ts, day)}` : '']].map(([t, v, s]) => `<div><small>${t}</small><b>${v}</b><small>${s}</small></div>`).join('')}</div>
    <details><summary>Alle Einheiten als Tabelle</summary><table class="tb"><tr><th>Datum</th><th>Sätze</th></tr>${hist.slice(0, 200).map(h => `<tr><td>${dfmt(h.ts, day)}</td><td>${h.sets.map(s => `${fmt(s.w)}×${s.r}`).join(', ')}</td></tr>`).join('')}</table></details>
-   <p class="s">1RM nach Epley geschätzt, nur aus Sätzen bis 15 Wiederholungen.</p>
+   <p class="s"><b>1RM</b> ist das Gewicht, das du voraussichtlich genau einmal schaffst. Die App berechnet es selbst aus Gewicht und Wiederholungen jedes Satzes (Epley-Formel), auch bei neuen Übungen ohne Import. Sätze über 15 Wiederholungen zählen dafür nicht.</p>
    <section class="sec"><h2>Sätze pro Muskel diese Woche</h2><p class="s" style="margin:-4px 0 8px">Der Strich zeigt den Wochenschnitt der vier Wochen davor. Hilfsmuskeln zählen halb.</p>${ms.map(m => `<div class="bar num" title="${m}: ${fmt(week[m] || 0)} Sätze, Schnitt ${fmt(Math.round((prev[m] || 0) / 4 * 10) / 10)}"><span>${m}</span><div><i style="width:${(week[m] || 0) / mx * 100}%"></i>${prev[m] ? `<u style="left:${prev[m] / 4 / mx * 100}%"></u>` : ''}</div><span>${fmt(week[m] || 0)}</span></div>`).join('')}</section><div class="end"></div></div>`;
 }
 function drawPlot(hover) {
@@ -445,7 +445,7 @@ const A = {
   data() {
     open('Daten', `<div class="stack"><p class="note">${Store.status()}</p><h3>Importieren</h3><p class="s">CSV aus Hevy, Caliber oder Strong, oder ein Backup dieser App. Caliber schickt dir den Export per E-Mail. In Hevy liegt er unter Profile, Settings, Export &amp; Import Data.</p><input id="file" type="file" data-c="file" accept=".csv,.json,text/csv,application/json" aria-label="Datei auswählen"><div id="imp"></div>
       <h3>Backup</h3><p class="s">${pl(done().length, 'Training', 'Trainings')}, ${pl(S.plans.length, 'Plan', 'Pläne')}, ${pl(S.ex.length, 'eigene Übung', 'eigene Übungen')}.</p><div class="row wrap"><button class="btn main" data-a="backup">Backup speichern</button><button class="btn" data-a="copy">Backup kopieren</button></div>
-      <label class="row" style="color:var(--ink);font-size:16px"><input id="snd" data-c="sound" type="checkbox" ${S.sound ? 'checked' : ''} style="width:24px;min-height:24px;margin:0">Ton am Ende der Pause</label><p class="s">Der Ton spielt nur, solange die App offen ist. Das Display bleibt während des Trainings an, wenn dein Browser das zulässt.</p><p class="s">Version ${VERSION} vom ${VERSION_DATE}</p></div>`);
+      <label class="row" style="color:var(--ink);font-size:16px"><input id="snd" data-c="sound" type="checkbox" ${S.sound ? 'checked' : ''} style="width:24px;min-height:24px;margin:0">Ton am Ende der Pause</label><p class="s">Der Ton spielt nur, solange die App offen ist. Das Display bleibt während des Trainings an, wenn dein Browser das zulässt.</p><p class="s">Version ${VERSION} (Jahr, Monat, Tag, Nummer des Tages)</p></div>`);
   },
   async backup() {
     const data = bk(), filename = `workout-backup-${new Intl.DateTimeFormat('sv').format(new Date())}.json`;

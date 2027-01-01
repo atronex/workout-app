@@ -44,6 +44,7 @@
     }
 
     const goal = ex.rule === 'linear' ? scheme.min : scheme.max;
+    if (isRamp(last)) return suggestRamp(ex, scheme, hist, goal, kg);
     const enough = at.length >= n && reps.slice(0, n).every(r => r >= goal);
     if (enough) {
       if (ex.equip === 'bw' && W === 0) {
@@ -70,6 +71,48 @@
       : at.length < n ? `Letztes Mal nur ${at.length} von ${n} Sätzen mit ${kg(W)}. Gewicht halten.`
       : `Letztes Mal ${list}. Heute eine Wiederholung mehr, ab ${n}×${goal} steigt das Gewicht.`;
     return { sets, move: 'hold', why };
+  }
+
+  // Ansteigende Sätze (z. B. 20, 40, 50 kg): Aufbausätze bleiben, gesteigert wird nur der Topsatz
+  const isRamp = sets => sets.length > 1 && (sets[0].w || 0) < Math.max(...sets.map(s => s.w || 0));
+  function suggestRamp(ex, scheme, hist, goal, kg) {
+    const n = scheme.sets, step = ex.step || 2.5, top = s => Math.max(...s.map(x => x.w || 0)), last = hist[0].sets, W = top(last);
+    let p = last.slice(-n).map(s => ({ w: s.w || 0, r: s.r }));
+    while (p.length < n) p.push({ ...p[p.length - 1] });
+    const reps = sets => sets.filter(s => (s.w || 0) === top(sets)).map(s => s.r), R = reps(last), txt = `${kg(W)} × ${R.join('/')}`;
+    const set = (w, f) => p.map(s => s.w === W ? { w, r: f(s.r) } : { w: Math.min(s.w, w), r: s.r });
+    if (R.every(r => r >= goal)) return { sets: set(roundTo(W + step, 0.25), () => scheme.min), move: 'up', why: `Topsatz letztes Mal ${txt} geschafft. Heute ${kg(step)} mehr.` };
+    const low = h => h && top(h.sets) === W && reps(h.sets).every(r => r < scheme.min);
+    if (low(hist[0]) && low(hist[1])) {
+      const l = Math.min(W - step, roundTo(W * 0.9, step));
+      if (l > 0) return { sets: set(l, () => scheme.min), move: 'down', why: `Topsatz zweimal unter ${scheme.min} Wiederholungen mit ${kg(W)}. Heute 10 % leichter neu aufbauen.` };
+    }
+    if (R.some(r => r < scheme.min)) return { sets: set(W, r => Math.max(r, scheme.min)), move: 'hold', why: `Topsatz letztes Mal ${txt}. Gewicht halten, bis ${scheme.min} Wiederholungen stehen.` };
+    let up = false;
+    return { sets: set(W, r => (!up && r < goal ? (up = true, r + 1) : r)), move: 'hold', why: `Topsatz letztes Mal ${txt}. Heute eine Wiederholung mehr, ab ${goal} steigt das Gewicht.` };
+  }
+
+  // ---------- Plan aus wiederkehrenden Trainings ableiten ----------
+  // Je Trainingsname die letzte Einheit; Wiederholungsbereich aus den letzten Topsätzen
+  function derivePlan(sessions, exById) {
+    const real = sessions.filter(s => s.end && !s.demo && s.items.length), latest = Math.max(0, ...real.map(s => s.start)), by = new Map();
+    real.forEach(s => { if (!by.has(s.name)) by.set(s.name, []); by.get(s.name).push(s); });
+    const days = [];
+    for (const [name, list] of by) {
+      list.sort((a, b) => b.start - a.start);
+      if (list.length < 2 || latest - list[0].start > 42 * DAY) continue;
+      // Reihenfolge: Wochentag im Namen ("push / thursday"), sonst der mittlere Trainingstag
+      const named = [/\b(mon|monday|montag|mo)\b/i, /\b(tue|tuesday|dienstag|di)\b/i, /\b(wed|wednesday|mittwoch|mi)\b/i, /\b(thu|thursday|donnerstag|do)\b/i, /\b(fri|friday|freitag|fr)\b/i, /\b(sat|saturday|samstag|sa)\b/i, /\b(sun|sunday|sonntag|so)\b/i].findIndex(x => x.test(name));
+      const wd = named >= 0 ? named : list.reduce((a, s) => a + (new Date(s.start).getDay() + 6) % 7, 0) / list.length;
+      days.push({ name, wd, last: list[0].start, items: list[0].items.filter(i => exById(i.ex)).map(i => {
+        const e = exById(i.ex), w = working(i.sets).length || i.sets.length;
+        const r = historyOf(sessions, i.ex).slice(0, 6).flatMap(h => { const t = Math.max(...h.sets.map(s => s.w || 0)); return h.sets.filter(s => (s.w || 0) === t).map(s => s.r); }).sort((a, b) => a - b);
+        // übliche Bereiche rund um den Median der Topsätze
+        const med = r[r.length >> 1] || 10, [lo, hi] = med < 6 ? [4, 6] : med < 8 ? [6, 8] : med < 10 ? [8, 10] : med < 12 ? [10, 12] : [12, 15];
+        return { ex: i.ex, sets: w, min: lo, max: hi, rest: e.sec && e.sec.length ? 120 : 90 };
+      }) });
+    }
+    return days.sort((a, b) => a.wd - b.wd || a.last - b.last);
   }
 
   function warmups(w, ex) {
@@ -157,6 +200,9 @@
     end: ['end time'],
     title: ['title', 'workout name', 'workout', 'workout title', 'training', 'name'],
     ex: ['exercise title', 'exercise name', 'exercise', 'übung'],
+    dist: ['distance km', 'distance miles', 'distance', 'distanz'],
+    sec: ['duration seconds', 'duration', 'time', 'dauer'],
+    kcal: ['calories', 'kalorien'],
     w: ['weight kg', 'weight lbs', 'weight lb', 'weight', 'load', 'gewicht', 'set weight'],
     r: ['reps', 'repetitions', 'rep', 'wiederholungen', 'set reps'],
     t: ['set type', 'set order', 'type'],
@@ -164,7 +210,7 @@
   };
   function guessCols(header) {
     const h = header.map(norm), used = new Set(), out = {};
-    for (const k of ['ex', 'date', 'end', 'title', 'unit', 'w', 'r', 't']) {
+    for (const k of ['ex', 'date', 'end', 'title', 'unit', 'w', 'r', 't', 'dist', 'sec', 'kcal']) {
       out[k] = -1;
       for (const name of COLS[k]) {
         let i = h.findIndex((x, j) => x === name && !used.has(j));
@@ -201,6 +247,29 @@
   const num = s => { const x = parseFloat(String(s ?? '').trim().replace(',', '.')); return isNaN(x) ? null : x; };
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 
+  // Einheit erkennen: in welcher Lesart ergeben die Gewichte glatte Kilowerte?
+  // Caliber exportiert Pfund, ohne es anzugeben (44.0925 = 20 kg).
+  const KG = 0.45359237;
+  function guessUnit(rows, cols, header) {
+    const u = String(header[cols.w] || '') + ' ' + (cols.unit >= 0 ? rows[0]?.[cols.unit] || '' : '');
+    if (/lb/i.test(u)) return 'lbs';
+    if (/kg/i.test(u)) return 'kg';
+    const ws = rows.map(r => num(r[cols.w])).filter(w => w > 0), neat = k => ws.filter(w => Math.abs(w * k * 4 - Math.round(w * k * 4)) < 0.02).length / (ws.length || 1);
+    return neat(KG) > 0.8 && neat(1) < 0.5 ? 'lbs' : 'kg';
+  }
+  const toKg = w => { const x = w * KG, q = Math.round(x * 4) / 4; return Math.abs(x - q) < 0.005 ? q : Math.round(x * 100) / 100; };
+
+  // Ausdauer-Export (Datum, Titel, Distanz, Zeit, Kalorien)
+  function buildCardio(rows, cols, unit) {
+    const get = (r, k) => cols[k] >= 0 ? (r[cols[k]] ?? '').trim() : '', parse = dateParser(rows.map(r => get(r, 'date'))), out = []; let skipped = 0;
+    for (const r of rows) {
+      const ts = parse(get(r, 'date')), sec = num(get(r, 'sec')) || 0, d = num(get(r, 'dist')) || 0, name = get(r, 'title') || 'Ausdauer';
+      if (ts == null || !(sec || d)) { skipped++; continue; }
+      out.push({ id: 'c' + hash(ts + '|' + name + '|' + sec), start: ts, end: ts + (sec || 60) * 1000, day: !get(r, 'date').includes(':'), name, src: 'csv', items: [], cardio: { km: Math.round(d * (unit === 'mi' ? 1.609344 : 1) * 1000) / 1000, sec: Math.round(sec), kcal: Math.round(num(get(r, 'kcal')) || 0) } });
+    }
+    return { sessions: out.sort((a, b) => a.start - b.start), skipped };
+  }
+
   // rows ohne Kopfzeile → {sessions:[{id,start,end,name,items:[{name,sets}]}], names:Map, skipped}
   function buildImport(rows, cols, unit) {
     const get = (r, k) => cols[k] >= 0 ? (r[cols[k]] ?? '').trim() : '';
@@ -211,11 +280,11 @@
       if (ts == null || !name || !(r > 0)) { skipped++; continue; }
       const u = get(row, 'unit').toLowerCase() || unit;
       let w = num(get(row, 'w')) || 0;
-      if (u.startsWith('lb')) w = Math.round(w * 0.45359237 * 100) / 100;
+      if (u.startsWith('lb')) w = toKg(w);
       const title = get(row, 'title') || 'Training', key = ts + '|' + title;
       if (!by.has(key)) {
         const e = parse(get(row, 'end') || '');
-        by.set(key, { id: 'i' + hash(key), start: ts, end: e && e > ts ? e : ts + 36e5, name: title, src: 'csv', items: [] });
+        by.set(key, { id: 'i' + hash(key), start: ts, end: e && e > ts ? e : ts + 36e5, name: title, src: 'csv', ...(get(row, 'date').includes(':') ? {} : { day: true }), items: [] });
       }
       const s = by.get(key); let it = s.items.find(i => i.name === name);
       if (!it) s.items.push(it = { name, sets: [] });
@@ -225,6 +294,6 @@
     return { sessions: [...by.values()].sort((a, b) => a.start - b.start), names, skipped, nsets };
   }
 
-  const api = { DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
+  const api = { isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof self !== 'undefined' ? self : this);

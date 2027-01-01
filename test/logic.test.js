@@ -43,3 +43,24 @@ test('Strong-CSV mit Semikolon, unbekannte CSV in lbs', () => {
   const i2 = L.buildImport(r2, L.guessCols(h2), 'lbs'); a.equal(i2.sessions[0].items[0].sets[0].w, 45.36); a.equal(new Date(i2.sessions[0].start).getMonth(), 4);
 });
 test('Namensabgleich unabhängig von Wortfolge', () => a.equal(L.nameKey('Bench Press (Barbell)'), L.nameKey('Barbell Bench Press')));
+test('ansteigende Sätze: nur der Topsatz steigt', () => {
+  const r = (...xs) => [{ ts: 2, sets: xs.map(([w, r]) => ({ w, r })) }];
+  const a1 = L.suggest(ex, { sets: 3, min: 8, max: 10 }, r([20, 10], [40, 10], [50, 9])); a.deepEqual(a1.sets, [{ w: 20, r: 10 }, { w: 40, r: 10 }, { w: 50, r: 10 }]);
+  const a2 = L.suggest(ex, { sets: 3, min: 8, max: 10 }, r([20, 10], [40, 10], [50, 10])); a.deepEqual(a2.sets.at(-1), { w: 52.5, r: 8 }); a.equal(a2.sets[1].w, 40); a.equal(a2.move, 'up');
+  a.equal(L.suggest(ex, { sets: 3, min: 8, max: 10 }, [...r([20, 10], [60, 5]), ...r([20, 10], [60, 6])]).move, 'down');
+  a.deepEqual(L.suggest(ex, { sets: 4, min: 8, max: 10 }, r([45, 10], [60, 8], [60, 7])).sets.map(s => s.w), [45, 60, 60, 60]);
+});
+test('Caliber: Pfund ohne Angabe wird erkannt', () => {
+  const [h, ...r] = L.parseCSV('"Date","Title","Exercise","Set #","Reps","Weight","Time"\n"2026-01-02","push","Plate-Loaded Incline Chest Press","1","10","44.0925",""\n"2026-01-02","push","Plate-Loaded Incline Chest Press","2","9","110.231",""\n"2026-01-02","push","Cable Reverse Fly","1","10","6.61387",""\n'), c = L.guessCols(h);
+  a.equal(L.guessUnit(r, c, h), 'lbs'); const s = L.buildImport(r, c, 'lbs').sessions[0]; a.equal(s.day, true); a.deepEqual(s.items[0].sets.map(x => x.w), [20, 50]); a.equal(s.items[1].sets[0].w, 3);
+  a.equal(L.guessUnit([['60'], ['62.5'], ['100']], { w: 0, unit: -1 }, ['Weight']), 'kg');
+});
+test('Caliber-Ausdauer', () => {
+  const [h, ...r] = L.parseCSV('"Date","Title","Distance","Time","Calories","Level","Speed"\n"2026-01-02","Hiking","5","7200","300","",""\n'), c = L.guessCols(h);
+  a.deepEqual(L.buildCardio(r, c, 'mi').sessions[0].cardio, { km: 8.047, sec: 7200, kcal: 300 });
+});
+test('Plan aus dem Verlauf: Reihenfolge nach Wochentag im Namen', () => {
+  const s = (name, d) => ({ id: name + d, name, start: Date.UTC(2026, 0, d, 12), end: 1, items: [{ ex: 'a', sets: [{ w: 20, r: 10 }, { w: 50, r: 9 }] }] });
+  const p = L.derivePlan([s('pull / friday', 3), s('pull / friday', 10), s('upper / monday', 7), s('upper / monday', 14), s('einmalig', 9)], () => ({}));
+  a.deepEqual(p.map(d => d.name), ['upper / monday', 'pull / friday']); a.deepEqual([p[0].items[0].sets, p[0].items[0].min, p[0].items[0].max], [2, 8, 10]);
+});

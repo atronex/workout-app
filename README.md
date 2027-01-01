@@ -15,11 +15,12 @@ Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten l
 
 Settings → Pages → Branch `main`, Ordner `/ (root)` → Save. Danach die Adresse in Safari öffnen und über Teilen → „Zum Home-Bildschirm“ installieren.
 
-Nach Änderungen die Versionsnummer `workout-v1` in `sw.js` erhöhen.
+Nach Änderungen die Versionsnummer `workout-v…` in `sw.js` erhöhen.
 
 ## Gewichtsvorschläge
 
 - **Erst Wiederholungen, dann Gewicht:** Erreichen alle Sätze die Obergrenze, steigt das Gewicht um den kleinsten Schritt der Übung. Sonst ist das Ziel eine Wiederholung mehr.
 - **Jedes Training mehr Gewicht:** Steigt, sobald alle Sätze die Untergrenze erreichen.
 - Zweimal hintereinander unter der Untergrenze: 10 % leichter.
+- **Ansteigende Sätze** (z. B. 20, 40, 50 kg): Die Aufbausätze bleiben gleich, gesteigert wird nur der Topsatz.
 - Jede Variante einer Übung hat ihre eigene Historie.

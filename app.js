@@ -105,7 +105,7 @@ function vHome() {
   if (!p) return `<section class="field"><header class="top in"><h1>Erstelle deinen Plan</h1>${corner()}</header>
     <div class="in">${gear(LIB.get('bench'), 100).replace(/<p class="load.*$/, '')}<button class="save" style="margin-top:22px" data-a="newPlan">Plan erstellen</button></div></section>
     <div class="in"><div class="sec stack">${canDerive() ? '<button class="btn wide" data-a="fromLog">Plan aus meinen Trainings</button>' : ''}<button class="btn wide" data-a="data">Aus Caliber oder Hevy importieren</button>${Cloud.available() && !Cloud.user() && !Cloud.pending() ? '<button class="btn wide" data-a="login">Ich habe schon ein Konto</button>' : ''}</div>${demo ? '<button class="lnk" data-a="demoOff">Beispieldaten entfernen</button>' : ''}</div>`;
-  const items = d ? d.items.filter(i => exById(i.ex)).map(i => ({ i, e: exById(i.ex), g: L.suggest(eff(exById(i.ex)), i, L.historyOf(S.sessions, i.ex)) })) : [];
+  const now = new Date(), items = d ? d.items.filter(i => exById(i.ex)).map(i => ({ i, e: exById(i.ex), g: L.suggest(eff(exById(i.ex)), i, L.historyOf(S.sessions, i.ex)) })) : [];
   const topW = g => Math.max(0, ...g.sets.map(s => s.w || 0)) || null;
   return `<section class="field"><header class="top in"><div><h1>${d ? esc(d.name) : esc(p.name)}</h1><p class="s" style="margin-top:6px">${d ? esc(p.name) : 'Noch keine Tage'}</p></div>${corner()}</header>
     <div class="in">
@@ -113,8 +113,30 @@ function vHome() {
     <button class="save stick" data-a="start" data-id="${d.id}">Training starten</button>` : `<button class="save" data-a="editPlan" data-id="${p.id}">Plan bearbeiten</button>`}</div></section>
   <div class="in">${demo ? `<p class="note" style="margin-top:16px">Das sind Beispieldaten. <button class="lnk" data-a="demoOff">Beispieldaten entfernen</button></p>` : ''}
   <section class="sec"><h2>Anderer Tag</h2><div class="chips">${p.days.map(x => `<button class="chip" data-a="day" data-id="${x.id}" aria-pressed="${x === d}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="start" data-id="">Freies Training</button></div></section>
-  <section class="sec"><h2>Letzte Trainings</h2>${log.length ? `<div class="list">${log.slice(0, ui.allLog ? 400 : 5).map(s => `<button class="li" data-a="sess" data-id="${esc(s.id)}"><span class="grow"><b>${esc(s.name)}</b><small>${dfmt(s.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</small></span><small class="num">${s.cardio ? cardioTxt(s.cardio) : pl(s.items.reduce((a, i) => a + L.working(i.sets).length, 0), 'Satz', 'Sätze')}</small></button>`).join('')}</div>${log.length > 5 && !ui.allLog ? `<button class="lnk" data-a="allLog">Alle ${log.length} anzeigen</button>` : ''}` : '<p class="s">Noch keine Trainings</p>'}</section><div class="end"></div></div>`;
+  <section class="sec"><button class="calbtn" data-a="cal" aria-label="Kalender mit allen Trainings öffnen">${month(now.getFullYear(), now.getMonth(), byDay(), true)}</button>${log.length ? '' : '<p class="s" style="padding-top:8px">Noch keine Trainings</p>'}</section><div class="end"></div></div>`;
 }
+// ---------- Kalender ----------
+const dayKey = t => { const d = new Date(t); return d.getFullYear() * 1e4 + d.getMonth() * 100 + d.getDate(); };
+const byDay = () => { const m = new Map(); done().reverse().forEach(s => { const k = dayKey(s.start); m.has(k) ? m.get(k).push(s) : m.set(k, [s]); }); return m; };
+// Ein Monat als Wochenraster. mini: nur Punkte für die Startseite, sonst Tage zum Antippen mit Namen des Trainings
+function month(y, m, log, mini) {
+  const off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = dayKey(Date.now()); let n = 0, out = '';
+  for (let c = 1 - off; c <= Math.ceil((days + off) / 7) * 7 - off; c++) {
+    const t = new Date(y, m, c), k = dayKey(t), l = log.get(k) || [], other = c < 1 || c > days; if (!other) n += l.length;
+    if (other && !mini) { out += '<span></span>'; continue; }
+    const cls = `cd ${l.length ? (l.every(s => s.cardio) ? 'on run' : 'on') : ''} ${other ? 'oth' : ''} ${k === today ? 'now' : ''}`, num = `<i>${t.getDate()}</i>`;
+    out += mini || !l.length ? `<span class="${cls}">${num}</span>`
+      : `<button class="${cls}" ${l.length > 1 ? `data-a="calDay" data-k="${k}"` : `data-a="sess" data-id="${esc(l[0].id)}"`} aria-label="${dfmt(t, { day: 'numeric', month: 'long' })}: ${esc(l.map(s => s.name).join(', '))}">${num}<small>${l.length > 1 ? l.length + '×' : esc(l[0].name.split(/[\s/,]+/)[0])}</small></button>`;
+  }
+  return `<span class="mh"><b>${dfmt(new Date(y, m, 1), { month: 'long', year: 'numeric' })}</b><small>${n ? pl(n, 'Training', 'Trainings') : ''}</small></span><span class="cal num ${mini ? 'mini' : ''}">${mini ? WD : ''}${out}</span>`;
+}
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<span class="wd">${x}</span>`).join('');
+function vCal() {
+  const log = byDay(), now = new Date(), first = new Date(Math.min(now, ...done().map(s => s.start))); let out = '';
+  for (let d = new Date(first.getFullYear(), first.getMonth(), 1); d <= now; d.setMonth(d.getMonth() + 1)) out += `<section class="mon">${month(d.getFullYear(), d.getMonth(), log)}</section>`;
+  return `<div class="calhead"><header class="top in"><h1>Kalender</h1><button class="btn main" data-a="calEnd">Fertig</button></header><div class="in"><div class="cal">${WD}</div></div></div><div class="in">${out}<div class="end"></div></div>`;
+}
+const trainRow = s => `<button class="li" data-a="sess" data-id="${esc(s.id)}"><span class="grow"><b>${esc(s.name)}</b></span><small class="num">${s.cardio ? cardioTxt(s.cardio) : pl(s.items.reduce((a, i) => a + L.working(i.sets).length, 0), 'Satz', 'Sätze')}</small></button>`;
 const cardioTxt = c => [c.km && `${nf1.format(c.km)} km`, c.sec && (c.sec < 3600 ? `${Math.round(c.sec / 60)} min` : `${Math.floor(c.sec / 3600)} h ${Math.round(c.sec % 3600 / 60)} min`)].filter(Boolean).join(', ');
 const ic2 = k => `<span class="ico" style="width:24px">${ic(k)}</span>`;
 
@@ -265,9 +287,9 @@ Cloud.onChange(data => { if (data) S = Store.get(); const a = document.activeEle
 const TABS = { train: 'Training', ex: 'Übungen', plans: 'Pläne', prog: 'Fortschritt' };
 function render(keep) {
   const m = $('#main'), y = m.scrollTop;
-  m.innerHTML = ui.tab === 'train' ? (S.cur ? vWork() : vHome()) : ui.tab === 'ex' ? vEx() : ui.tab === 'plans' ? vPlans() : ui.tab === 'profile' ? vProfile() : vProg();
+  m.innerHTML = ui.tab === 'train' ? (S.cur ? vWork() : vHome()) : ui.tab === 'ex' ? vEx() : ui.tab === 'plans' ? vPlans() : ui.tab === 'profile' ? vProfile() : ui.tab === 'cal' ? vCal() : vProg();
   m.scrollTop = keep ? y : 0;
-  $('#nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
+  $('#nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k || k === 'train' && ui.tab === 'cal' ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
   if (ui.tab === 'prog') { rs.disconnect(); if ($('#plot')) rs.observe($('#plot')); drawPlot(); }
   const c = $('#exs [aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - 16;
   tick(); wake();
@@ -368,7 +390,8 @@ const A = {
   delAcc() { open('Konto löschen', '<div class="stack"><p>Dein Konto und alle Daten darin werden gelöscht. Nur auf diesem Gerät bleiben deine Trainings sicher erhalten.</p><p class="err" id="a-err" role="alert"></p><button class="btn" data-a="close">Abbrechen</button><button class="btn bad" data-a="delAccYes">Konto endgültig löschen</button></div>'); },
   async delAccYes(d, el) { el.disabled = true; try { await Cloud.remove(); S = Store.get(); close(); render(); toast('Konto gelöscht'); } catch (e) { el.disabled = false; $('#a-err').textContent = Cloud.message(e); } },
   more(d, el) { ui.more = !el.parentNode.open; }, reload() { location.reload(); }, close, undo() { const f = undoFn; $('#toast').hidden = true; f?.(); },
-  day(d) { ui.day = d.id; render(true); }, allLog() { ui.allLog = true; render(true); },
+  day(d) { ui.day = d.id; render(true); }, cal() { ui.tab = 'cal'; render(); const m = $('#main'); m.scrollTop = m.scrollHeight; }, calEnd() { ui.tab = 'train'; render(); },
+  calDay(d) { const l = byDay().get(+d.k) || []; if (l.length) open(dfmt(l[0].start, { weekday: 'long', day: 'numeric', month: 'long' }), `<div class="list">${l.map(trainRow).join('')}</div>`); },
   newPlan() {
     const p = { id: uid(), name: S.plans.length ? `Plan ${S.plans.length + 1}` : 'Mein Plan', days: [{ id: uid(), name: 'Tag 1', items: [] }] };
     if (!S.plans.length) S.plan = p.id; S.plans.push(p); Store.save(); ui.tab = 'plans'; ui.editPlan = p.id; render();
@@ -443,7 +466,7 @@ const A = {
     const s = S.sessions.find(x => x.id === d.id); if (!s) return;
     const when = dfmt(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(s.day ? {} : { hour: '2-digit', minute: '2-digit' }) });
     if (s.cardio) return open(s.name, `<p>${when}</p><p style="padding-block:8px 18px">${cardioTxt(s.cardio)}${s.cardio.kcal ? `, ${fmt(s.cardio.kcal)} kcal` : ''}</p><button class="btn bad" data-a="sessDel" data-id="${esc(s.id)}">Eintrag löschen</button>`);
-    open(s.name, `<p class="s" style="padding-bottom:8px">${when}${s.day ? '' : `, ${Math.max(1, Math.round((s.end - s.start) / 6e4))} min`}</p>${s.items.map((it, i) => `<div class="row" style="padding-top:12px"><h3 class="grow">${esc(exName(it.ex))}</h3>${ib('swap', 'sessSwap', 'Andere Übung zuordnen', `data-id="${esc(s.id)}" data-i="${i}"`)}</div>${two(exById(it.ex)) ? `<div class="chips">${[true, false].map(m => `<button class="chip" data-a="sessMode" data-id="${esc(s.id)}" data-i="${i}" data-m="${m}" aria-pressed="${(it.side ?? sideOf(exById(it.ex))) === m}">${unitTxt(exById(it.ex), m).slice(3)}</button>`).join('')}</div>` : ''}${it.note ? `<p class="s">${esc(it.note)}</p>` : ''}${it.sets.map((x, k) => `<div class="row num" style="padding-top:8px"><span style="width:52px" class="s">${x.t === 'w' ? 'Aufw.' : 'Satz'}</span><input aria-label="Gewicht" id="s${i}-${k}w" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="w" inputmode="decimal" value="${fmt(x.w)}"><span>kg ×</span><input aria-label="Wiederholungen" id="s${i}-${k}r" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="r" inputmode="numeric" value="${x.r}"></div>`).join('')}`).join('')}<button class="btn bad" style="margin-top:22px" data-a="sessDel" data-id="${esc(s.id)}">Training löschen</button>`);
+    open(s.name, `<p class="s" style="padding-bottom:8px">${when}${s.day ? '' : `, ${Math.max(1, Math.round((s.end - s.start) / 6e4))} min`}</p>${s.items.map((it, i) => `<div class="row" style="padding-top:12px"><h3 class="grow">${esc(exName(it.ex))}</h3>${ib('swap', 'sessSwap', 'Andere Übung zuordnen', `data-id="${esc(s.id)}" data-i="${i}"`)}</div>${two(exById(it.ex)) ? `<div class="chips">${[true, false].map(m => `<button class="chip" data-a="sessMode" data-id="${esc(s.id)}" data-i="${i}" data-m="${m}" aria-pressed="${(it.side ?? sideOf(exById(it.ex))) === m}">${unitTxt(exById(it.ex), m).slice(3)}</button>`).join('')}</div>` : ''}${it.note ? `<p class="s">${esc(it.note)}</p>` : ''}${it.sets.map((x, k) => `<div class="row num" style="padding-top:8px"><span style="width:52px" class="s">${x.t === 'w' ? 'Aufw.' : `${it.sets.slice(0, k + 1).filter(y => y.t !== 'w').length}. Satz`}</span><input aria-label="Gewicht" id="s${i}-${k}w" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="w" inputmode="decimal" value="${fmt(x.w)}"><span>kg ×</span><input aria-label="Wiederholungen" id="s${i}-${k}r" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="r" inputmode="numeric" value="${x.r}"></div>`).join('')}`).join('')}<button class="btn bad" style="margin-top:22px" data-a="sessDel" data-id="${esc(s.id)}">Training löschen</button>`);
   },
   // Im Verlauf bleibt die Zahl stehen, nur ihre Bedeutung ändert sich (zum Korrigieren)
   sessMode(d, el) { const s = S.sessions.find(x => x.id === d.id); s.items[d.i].side = d.m === 'true'; s.ed = true; Store.save('all'); render(true); el.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === el)); },

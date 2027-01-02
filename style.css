@@ -70,6 +70,15 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page] svg
 .todo li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--fline)}.todo .th{width:48px;height:48px}
 .todo .grow{flex:1}.todo b{display:block;font-weight:600;line-height:1.25}.todo b small{font-weight:400}.todo .kg{flex:none;font-size:18px;font-weight:700}.todo .up{color:var(--go)}.stick{position:sticky;bottom:12px;box-shadow:0 0 0 12px var(--field)}
 
+/* Kalender */
+.calbtn{display:block;width:100%;padding:0;text-align:left}.mh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:8px}.mh b{font-size:20px;font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wd{text-align:center;font-size:13px;color:var(--mute);padding-bottom:2px}
+.cd{display:grid;justify-items:center;align-content:center;min-height:52px;padding:0;border-radius:10px;color:var(--mute)}.cd i{font-style:normal;font-weight:600;line-height:1.2}
+.cd small{display:block;max-width:100%;padding-inline:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.2;color:inherit}
+.cd.on{background:light-dark(#32143f,#ffcf24);color:light-dark(#fff,#22102a)}.cd.run{background:#1b5fc4;color:#fff}.cd.now{outline:2px solid light-dark(#32143f,#ffcf24);outline-offset:1px}
+.mini .cd{width:38px;height:38px;min-height:0;border-radius:50%;justify-self:center}.cd.oth{opacity:.45}
+.mon{padding-bottom:26px}.calhead{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:16px}.calhead .top{padding-bottom:10px}
+
 /* Satz eintragen */
 .field .chip{border-color:var(--fline);color:var(--on2)}.field .chip[aria-current=true]{background:#fff;border-color:#fff;color:var(--field)}
 .field .chip.done::after{content:" ✓"}

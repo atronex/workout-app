@@ -1,144 +1,167 @@
 /* Speicher: sofort lokal im Browser (localStorage), zusätzlich im Konto: Firebase (cloud.js)
    oder der private Bereich des Claude-Kontos, wenn die App als Claude-Artefakt läuft.
-   Aufteilung: "core" = Übungen, Pläne, Einstellungen; "live" = laufendes Training; "m-JJJJ-MM" = Trainings eines Monats.
-   Je Dokument gewinnt der neuere Stand. Beim allerersten Verbinden wird zusammengeführt. */
-const Store = (() => {
-  const KEY = 'workout.v1';
-  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', sessions: [], u: {}, synced: false, account: null });
-  let S = blank(), col = null, timer = 0, busy = false, last = {}, status = 'local', lastPull = 0, localOk = true, ready = false; // ready: Konto wurde gelesen, erst dann schreiben
-  const month = ts => { const d = new Date(ts); return `m-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-  const CORE = ['ex', 'exo', 'plans', 'plan', 'sound', 'disc', 'restDef', 'sideDef'], LIVE = ['cur', 'rest'];
-  const clone = x => JSON.parse(JSON.stringify(x));
 
-  function docs() {
-    const out = { core: {}, live: {} };
-    CORE.forEach(k => { out.core[k] = S[k] ?? null; }); LIVE.forEach(k => { out.live[k] = S[k] ?? null; });
-    Object.keys(S.u).forEach(k => { if (k !== 'core' && k !== 'live') out[k] = { sessions: [] }; });
-    S.sessions.forEach(s => (out[month(s.start)] ||= { sessions: [] }).sessions.push(s));
+   Dokumente im Konto: "core" = Übungen, Pläne, Einstellungen; "live" = laufendes Training;
+   "m-JJJJ-MM" = Trainings eines Monats; "meta" = Marke, an der andere Geräte Änderungen erkennen.
+
+   Abgleich je Eintrag (ein Training, ein Plan, eine Übung, eine Einstellung), nicht je Dokument:
+   S.base merkt sich, wie jeder Eintrag beim letzten Abgleich aussah. Hat ihn nur eine Seite geändert
+   oder gelöscht, gilt deren Stand. Uhrzeiten der Geräte spielen dafür keine Rolle. */
+const Store = (() => {
+  const KEY = 'workout.v1', SETS = ['plan', 'sound', 'disc', 'restDef', 'sideDef'];
+  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', sessions: [], base: {}, u: {}, synced: false, account: null });
+  let S = blank(), col = null, timer = 0, status = 'local', localOk = true, lastOk = 0, seen = null, gen = 0, retry = 0, notify = () => {}, chain = Promise.resolve();
+  const month = ts => { const d = new Date(ts); return `m-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const hash = x => { const s = JSON.stringify(x); let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 ^ c) >>> 0; } return a.toString(36) + b.toString(36); };
+
+  // ---------- Dokumente <-> Einträge ----------
+  const pack = (id, x) => x.map(i => [id + i.id, i]);
+  function localItems() {
+    const out = { core: new Map([...pack('ex/', S.ex), ...pack('plans/', S.plans), ...Object.entries(S.exo).map(([k, v]) => ['exo/' + k, v]), ...SETS.map(k => ['set/' + k, S[k] ?? null])]), live: new Map([['live', { cur: S.cur || null, rest: S.cur ? S.rest || null : null }]]) };
+    S.sessions.forEach(s => { if (!s.demo) (out[month(s.start)] ||= new Map()).set(s.id, s); });
     return out;
   }
-  function local() {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); localOk = true; } catch { localOk = false; }
+  function docItems(k, d) {
+    if (!d) return new Map();
+    if (k === 'live') return new Map([['live', { cur: d.cur || null, rest: d.rest || null }]]);
+    if (k !== 'core') return new Map((d.sessions || []).map(s => [s.id, s]));
+    return new Map([...pack('ex/', d.ex || []), ...pack('plans/', d.plans || []), ...Object.entries(d.exo || {}).map(([a, v]) => ['exo/' + a, v]), ...SETS.filter(a => a in d).map(a => ['set/' + a, d[a] ?? null])]);
   }
-  // what: 'core' oder 'all' (auch Trainings geändert)
-  function save(what = 'core') {
-    const now = Date.now(), d = docs();
-    for (const k of what === 'core' ? ['core', 'live'] : Object.keys(d)) { const j = JSON.stringify(d[k]); if (last[k] !== j) { S.u[k] = now; last[k] = j; } }
-    local();
-    clearTimeout(timer); timer = setTimeout(push, 1200);
+  function toDoc(k, m) {
+    if (k === 'live') return m.get('live');
+    if (k !== 'core') return { sessions: [...m.values()].sort((a, b) => a.start - b.start) };
+    const d = { ex: [], plans: [], exo: {} };
+    for (const [id, v] of m) { const i = id.indexOf('/'), t = id.slice(0, i), n = id.slice(i + 1); if (t === 'exo') d.exo[n] = v; else if (t === 'set') d[n] = v; else d[t].push(v); }
+    return d;
   }
-  let sent = {}, changed_ = () => {}, lastOk = 0;
-  async function push() {
-    if (!col || !ready) return;
-    if (busy) { clearTimeout(timer); timer = setTimeout(push, 1500); return; }
-    busy = true;
-    try {
-      const d = docs();
-      for (const k of Object.keys(d)) {
-        const u = S.u[k] || 0;
-        if (!u || sent[k] === u) continue;
-        await col.doc(k).set(clone({ ...d[k], u }));
-        sent[k] = u;
-      }
-      status = 'cloud'; lastOk = Date.now();
-    } catch { status = 'error'; clearTimeout(timer); timer = setTimeout(push, 20000); }
-    busy = false;
-  }
-  async function pull() {
-    const snap = await col.get();
-    if (snap.metadata?.fromCache) throw new Error('cache');
-    let changed = false;
-    const first = !S.synced, R = {}; snap.docs.forEach(d => { R[d.id] = clone(d.data()); });
-    const mine = S.plans.length || S.ex.length || S.cur || S.sessions.some(s => !s.demo);
-    if (first && !mine && Object.keys(R).length) S.sessions = []; // höchstens Beispieldaten
-    if (first && mine && Object.keys(R).length) { mergeFirst(R); changed = true; }
-    else for (const [k, r] of Object.entries(R)) {
-      const ru = r.u || 0, lu = first ? 0 : S.u[k] || 0;
-      if (ru === lu) { sent[k] = ru; continue; }
-      if (ru < lu) continue;
-      if (k === 'core' || k === 'live') (k === 'core' ? CORE : LIVE).forEach(c => { S[c] = r[c] ?? blank()[c]; });
-      else S.sessions = S.sessions.filter(s => month(s.start) !== k).concat(r.sessions || []);
-      S.u[k] = ru; sent[k] = ru; changed = true;
+  const hashes = m => Object.fromEntries([...m].map(([id, v]) => [id, hash(v)]));
+
+  // Dreiwege-Abgleich: hier (A), Konto (B), Stand beim letzten Abgleich (base)
+  function merge(A, B, base, preferB) {
+    const out = new Map(); let pullN = 0, pushN = 0;
+    for (const id of new Set([...A.keys(), ...B.keys()])) {
+      const a = A.get(id), b = B.get(id), ha = A.has(id) ? hash(a) : null, hb = B.has(id) ? hash(b) : null, h = base?.[id] ?? null;
+      let take = 'a';
+      if (ha === hb || hb === h) take = 'a';                       // gleich, oder nur hier geändert/gelöscht
+      else if (ha === h) take = 'b';                               // nur im Konto geändert/gelöscht
+      else if (ha === null) take = 'b'; else if (hb === null) take = 'a'; // ändern schlägt löschen
+      else if (!!a.ed !== !!b.ed) take = a.ed ? 'a' : 'b';         // von Hand korrigiert schlägt importiert
+      else take = preferB ? 'b' : 'a';
+      const has = take === 'a' ? ha !== null : hb !== null; if (has) out.set(id, take === 'a' ? a : b);
+      if (take === 'b' && ha !== hb) pullN++; if (take === 'a' && ha !== hb) pushN++;
     }
-    S.synced = ready = true; lastPull = lastOk = Date.now(); status = 'cloud';
-    Object.entries(docs()).forEach(([k, d]) => { last[k] = JSON.stringify(d); });
-    local(); push();
-    return changed;
+    return { out, pullN, pushN };
   }
-  // Erstes Verbinden eines Geräts, das schon eigene Daten hat: Doppeltes erkennen, Rest zusammenlegen
-  function mergeFirst(R) {
-    const c = R.core || {}, exMap = {}, planMap = {}, dayMap = {}, nm = x => String(x || '').trim().toLowerCase();
-    const rex = c.ex || [], rpl = c.plans || [], ex = id => exMap[id] || id;
-    const addEx = S.ex.filter(x => { const t = rex.find(y => y.id === x.id) || rex.find(y => nm(y.name) === nm(x.name) && (y.base || '') === (x.base || '')); if (t) exMap[x.id] = t.id; return !t; });
-    addEx.forEach(x => { if (x.base) x.base = ex(x.base); });
+  function apply(k, m) { // Ergebnis in S übernehmen
+    const d = toDoc(k, m);
+    if (k === 'live') { S.cur = d.cur; S.rest = d.rest; }
+    else if (k === 'core') { Object.assign(S, { ex: d.ex, plans: d.plans, exo: d.exo }); SETS.forEach(a => { if (a in d) S[a] = d[a] ?? blank()[a]; }); }
+    else S.sessions = S.sessions.filter(s => s.demo || month(s.start) !== k).concat(d.sessions);
+  }
+
+  // Erstes Verbinden eines Geräts mit eigenen Daten: dieselbe Übung / derselbe Plan mit anderer Kennung wird erkannt
+  function unify(R) {
+    const c = R.core || {}, exMap = {}, planMap = {}, dayMap = {}, nm = x => String(x || '').trim().toLowerCase(), rex = c.ex || [], rpl = c.plans || [], ex = id => exMap[id] || id;
+    S.ex = S.ex.filter(x => { const t = rex.find(y => y.id === x.id) || rex.find(y => nm(y.name) === nm(x.name) && (y.base || '') === (x.base || '')); if (t) exMap[x.id] = t.id; return !t || t.id === x.id; });
+    S.ex.forEach(x => { if (x.base) x.base = ex(x.base); });
     const sig = (p, f) => JSON.stringify([nm(p.name), p.days.map(d => [nm(d.name), d.items.map(i => f(i.ex))])]);
-    const addPl = S.plans.filter(p => {
+    S.plans = S.plans.filter(p => {
       const t = rpl.find(q => q.id === p.id) || rpl.find(q => sig(q, x => x) === sig(p, ex));
-      if (t) { planMap[p.id] = t.id; p.days.forEach((d, i) => { const e = t.days.find(y => y.id === d.id) || t.days[i]; if (e) dayMap[d.id] = e.id; }); }
-      return !t;
+      if (t && t.id !== p.id) { planMap[p.id] = t.id; p.days.forEach((d, i) => { const e = t.days[i]; if (e) dayMap[d.id] = e.id; }); }
+      return !t || t.id === p.id;
     });
-    addPl.forEach(p => { p.days.forEach(d => d.items.forEach(i => { i.ex = ex(i.ex); })); if (rpl.some(q => nm(q.name) === nm(p.name))) p.name += ' (anderes Gerät)'; });
-    const fix = s => { if (!s) return s; s.items.forEach(i => { i.ex = ex(i.ex); if (i.from) i.from = ex(i.from); }); if (s.planId) { s.planId = planMap[s.planId] || s.planId; s.dayId = dayMap[s.dayId] || s.dayId; } return s; };
-    const exo = {}; Object.entries(S.exo).forEach(([k, v]) => { exo[ex(k)] = v; });
-    const byId = new Map(Object.entries(R).filter(([k]) => k.startsWith('m-')).flatMap(([, d]) => d.sessions || []).map(s => [s.id, s]));
-    S.sessions.filter(s => !s.demo).map(fix).forEach(s => { const o = byId.get(s.id); if (!o || (s.ed && !o.ed)) byId.set(s.id, s); });
-    const plan = c.plan || planMap[S.plan] || S.plan, cur = fix(S.cur) || R.live?.cur || null, rest = S.cur ? S.rest : R.live?.rest || null;
-    ['sound', 'disc', 'restDef', 'sideDef'].forEach(k => { if (c[k] != null) S[k] = c[k]; });
-    Object.assign(S, { ex: [...rex, ...addEx], plans: [...rpl, ...addPl], exo: { ...exo, ...c.exo }, plan, cur, rest, sessions: [...byId.values()] });
-    const now = Date.now(); Object.keys({ ...R, ...docs() }).forEach(k => { S.u[k] = now; });
+    S.plans.forEach(p => { p.days.forEach(d => d.items.forEach(i => { i.ex = ex(i.ex); })); if (rpl.some(q => q.id !== p.id && nm(q.name) === nm(p.name))) p.name += ' (anderes Gerät)'; });
+    const fix = s => { if (!s) return; s.items.forEach(i => { i.ex = ex(i.ex); if (i.from) i.from = ex(i.from); }); if (s.planId) { s.planId = planMap[s.planId] || s.planId; s.dayId = dayMap[s.dayId] || s.dayId; } };
+    S.sessions.forEach(fix); fix(S.cur); S.plan = planMap[S.plan] || S.plan;
+    S.exo = Object.fromEntries(Object.entries(S.exo).map(([k, v]) => [ex(k), v]));
   }
-  async function trypull() { try { if (await pull()) changed_(); return true; } catch { status = 'error'; return false; } }
-  // Konto verbinden (cloud.js). Gehören die lokalen Daten zu einem anderen Konto, werden sie nicht vermischt.
-  async function attach(c, uid, onChange) {
-    if (S.account && S.account !== uid) S = blank();
-    S.account = uid; col = c; ready = false; sent = {}; changed_ = onChange;
-    if (!S.u.core) { const d = docs(); Object.keys(d).forEach(k => { if (k === 'core' || d[k].cur || d[k].sessions?.length) S.u[k] = Date.now(); }); }
-    local(); onChange();
-    if (!await trypull()) { const again = setInterval(async () => { if (!col || ready || await trypull()) { clearInterval(again); changed_(); } }, 15000); }
-    watch();
+
+  // ---------- Abgleichen ----------
+  async function run(full) {
+    const g = gen, c = col; if (!c) return;
+    let R = {}, keys;
+    const L0 = localItems();
+    if (!S.synced) full = true;
+    if (full) { R = Object.fromEntries((await c.get()).docs.map(d => [d.id, clone(d.data())])); if (g !== gen) return; }
+    else {
+      keys = Object.keys({ ...L0, ...S.base }).filter(k => { const h = hashes(L0[k] || new Map()), b = S.base[k] || {}; return Object.keys({ ...h, ...b }).some(i => h[i] !== b[i]); });
+      for (const k of keys) { const d = await c.doc(k).get(); if (g !== gen) return; if (d) R[k] = clone(d); }
+    }
+    let changed = false; const first = !S.synced, mine = S.plans.length || S.ex.length || S.cur || S.sessions.some(s => !s.demo);
+    if (first && Object.keys(R).length) { if (mine) unify(R); else S.sessions = []; changed = true; }
+    const L = localItems(), todo = [];
+    for (const k of keys || Object.keys({ ...L, ...R, ...S.base })) {
+      if (k === 'meta') continue;
+      const A = L[k] || new Map(), B = docItems(k, R[k]), fresh = first && !mine;
+      const { out, pullN, pushN } = merge(fresh && R[k] ? new Map() : A, B, fresh ? {} : S.base[k], first || (R[k]?.u || 0) > (S.u[k] || 0));
+      if (pullN || (fresh && R[k])) { apply(k, out); changed = true; }
+      S.base[k] = hashes(B);
+      if (pushN || (!R[k] && out.size)) todo.push([k, out]);
+    }
+    S.synced = true; local(); if (changed) notify();
+    for (const [k, out] of todo) {
+      const now = Date.now(), d = clone(toDoc(k, out)), h = hashes(docItems(k, d));
+      await c.doc(k).set({ ...d, u: now }); if (g !== gen) return;
+      S.base[k] = h; S.u[k] = now; local();
+    }
+    if (todo.length) { seen = Math.random().toString(36).slice(2); await c.doc('meta').set({ u: Date.now(), tag: seen }); }
+    else if (full) seen = R.meta?.tag ?? seen;
   }
+  // Immer nur ein Abgleich gleichzeitig; hängende Verbindungen brechen nach 20 s ab
+  const limit = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]);
+  function sync(full) {
+    const job = chain.then(async () => {
+      if (!col) return false; const g = gen;
+      try { await limit(run(full)); if (g !== gen) return false; status = 'cloud'; lastOk = Date.now(); clearTimeout(retry); return true; }
+      catch { if (g !== gen) return false; status = 'error'; clearTimeout(retry); retry = setTimeout(() => sync(true), 15000); return false; }
+      finally { notify('status'); }
+    });
+    chain = job.catch(() => {}); return job;
+  }
+  const clean = () => { const L = localItems(); return Object.keys({ ...L, ...S.base }).every(k => k === 'meta' || JSON.stringify(Object.entries(hashes(L[k] || new Map())).sort()) === JSON.stringify(Object.entries(S.base[k] || {}).sort())); };
+  // Kleine Marke abfragen: Nur wenn ein anderes Gerät etwas geändert hat, wird neu geladen
+  async function peek() { if (!col || document.visibilityState !== 'visible') return; try { const m = await limit(col.doc('meta').get()); if (m && m.tag !== seen) await sync(true); } catch {} }
+
+  // ---------- Lokal ----------
+  function local() { try { localStorage.setItem(KEY, JSON.stringify(S)); localOk = true; } catch { localOk = false; } }
+  function save() { local(); if (col) { clearTimeout(timer); timer = setTimeout(() => sync(false), 900); } }
   let watching = false;
   function watch() {
     if (watching) return; watching = true;
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') { clearTimeout(timer); push(); }
-      else if (col && Date.now() - lastPull > 2e4) trypull();
-    });
+    document.addEventListener('visibilitychange', () => { if (!col) return; if (document.visibilityState === 'hidden') { clearTimeout(timer); if (!clean()) sync(false); } else sync(true); });
+    window.addEventListener('online', () => col && sync(true));
+    setInterval(peek, 20000);
   }
-  async function flush() {
-    if (!col) return true;
-    for (let i = 0; busy && i < 40; i++) await new Promise(r => setTimeout(r, 100));
-    await push(); return ready && Object.entries(S.u).every(([k, u]) => !u || sent[k] === u);
-  }
-  const off = () => { clearTimeout(timer); col = null; ready = false; sent = {}; status = 'local'; };
-  let held = null;
+  function start(c, onChange) { gen++; col = c; seen = null; chain = Promise.resolve(); notify = onChange; watch(); return sync(true); }
+  const stop = () => { gen++; clearTimeout(timer); clearTimeout(retry); col = null; status = 'local'; chain = Promise.resolve(); };
 
+  // Konto verbinden (cloud.js). Gehören die lokalen Daten zu einem anderen Konto, werden sie nicht vermischt.
+  async function attach(c, uid, onChange) {
+    if (S.account && S.account !== uid) S = blank();
+    S.account = uid; local(); onChange(); await start(c, onChange);
+  }
   async function connect(onChange) {
     if (!window.claude?.use) return;
     try {
-      const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-      const id = db && user && await user.id();
-      if (!id) return;
-      col = db.collection('data/users/' + id);
-      changed_ = onChange;
-      if (await pull()) onChange();
-    } catch { if (col) { status = 'error'; setTimeout(trypull, 15000); } }
-    watch();
+      const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]), id = db && user && await user.id(); if (!id) return;
+      const dir = db.collection('data/users/' + id), fresh = s => { if (s.metadata?.fromCache) throw new Error('cache'); return s; };
+      await start({ get: async () => fresh(await dir.get()), doc: k => ({ get: async () => { const s = fresh(await dir.doc(k).get()); return s.exists ? s.data() : null; }, set: v => dir.doc(k).set(v) }) }, onChange);
+    } catch {}
   }
   function load() {
-    try { const j = JSON.parse(localStorage.getItem(KEY)); if (j?.v === 1) S = { ...blank(), ...j }; if (S.cur && !S.u.live) S.u.live = Date.now(); } catch { localOk = false; }
-    Object.entries(docs()).forEach(([k, d]) => { last[k] = JSON.stringify(d); });
+    try { const j = JSON.parse(localStorage.getItem(KEY)); if (j?.v === 1) S = { ...blank(), ...j, base: j.base || {}, u: j.u || {} }; } catch { localOk = false; }
     return S;
   }
   return {
-    load, save, connect, attach, flush, get: () => S,
-    detach() { off(); S = blank(); last = {}; local(); },                     // Abmelden: Gerät leeren
-    unlink() { off(); S.account = null; S.synced = false; S.u = {}; last = {}; save('all'); }, // Konto gelöscht: Daten bleiben lokal
-    pause() { held = col; off(); }, resume() { col = held; ready = true; save('all'); },
-    sync: () => col ? trypull() : Promise.resolve(false),
-    replace(j) { const keep = { u: S.u, synced: S.synced, account: S.account }; S = { ...blank(), ...j, ...keep }; save('all'); },
-    state: () => status,
-    status: () => status === 'cloud' ? (S.account ? `Abgeglichen um ${new Date(lastOk).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}.` : 'Gespeichert auf diesem Gerät und privat in deinem Claude-Konto.')
+    load, save, connect, attach, get: () => S,
+    async flush() { if (!col) return true; clearTimeout(timer); return await sync(false) && clean(); },
+    detach() { stop(); S = blank(); local(); },                                            // Abmelden: Gerät leeren
+    unlink() { stop(); Object.assign(S, { account: null, synced: false, base: {}, u: {} }); local(); }, // Konto gelöscht: Daten bleiben lokal
+    pause() { gen++; clearTimeout(timer); const c = col; col = null; return () => { col = c; S.base = {}; sync(true); }; },
+    sync: () => sync(true),
+    replace(j) { const { base, u, synced, account } = S; S = { ...blank(), ...j, base, u, synced, account }; save(); },
+    status: () => status === 'cloud' ? (S.account ? `Abgeglichen um ${new Date(lastOk).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : 'Gespeichert auf diesem Gerät und privat in deinem Claude-Konto.')
       : status === 'error' ? 'Auf diesem Gerät gespeichert. Der Abgleich klappt gerade nicht und wird wiederholt.'
       : localOk ? 'Nur in diesem Browser gespeichert. Sichere regelmäßig ein Backup.' : 'Dieser Browser speichert nichts dauerhaft. Sichere vor dem Schließen ein Backup.'
   };

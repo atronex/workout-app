@@ -19,8 +19,8 @@ const Cloud = (() => {
     set('sync');
     await Store.attach({
       get: async () => ({ docs: (await f.getDocs(dir())).docs.map(d => ({ id: d.id, data: () => JSON.parse(d.data().json) })) }),
-      doc: k => ({ set: v => f.setDoc(f.doc(db, 'users', uid, 'data', k), { u: v.u, json: JSON.stringify(v) }) })
-    }, uid, () => listener(true));
+      doc: k => { const ref = f.doc(db, 'users', uid, 'data', k); return { get: async () => { const d = await f.getDoc(ref); return d.exists() ? JSON.parse(d.data().json) : null; }, set: v => f.setDoc(ref, { u: v.u, json: JSON.stringify(v) }) }; }
+    }, uid, what => listener(what !== 'status'));
     set('in');
   }
   const TXT = {
@@ -46,9 +46,9 @@ const Cloud = (() => {
     async signOut(force) { const { u } = await load(); if (!await Store.flush() && !force) return false; remember(false); Store.detach(); await u.signOut(auth); user = null; set('out'); return true; },
     async remove() {
       const { u, f } = await load(), uid = user.uid, all = await f.getDocs(f.collection(db, 'users', uid, 'data')), keep = all.docs.map(d => [d.ref, d.data()]);
-      await Store.flush(); Store.pause();
+      await Store.flush(); const resume = Store.pause();
       for (const [ref] of keep) await f.deleteDoc(ref);
-      try { await u.deleteUser(user); } catch (e) { for (const [ref, v] of keep) await f.setDoc(ref, v); Store.resume(); throw e; }
+      try { await u.deleteUser(user); } catch (e) { for (const [ref, v] of keep) await f.setDoc(ref, v); resume(); throw e; }
       remember(false); Store.unlink(); user = null; set('out');
     }
   };

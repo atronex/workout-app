@@ -598,8 +598,8 @@ function makeDemo() {
 window.claude?.hot?.snapshot?.(() => ({ tab: ui.tab, editPlan: ui.editPlan, prog: ui.prog }));
 const go = d => { if (d && TABS[d.tab]) Object.assign(ui, d); render(true); };
 const empty = !S.plans.length && !S.sessions.length && !S.synced;
-if (empty && window.claude?.use) { const t = setTimeout(go, 6000); Store.connect(() => { S = Store.get(); render(true); }).finally(() => { clearTimeout(t); go(); }); }
-else { if (window.claude?.hot?.ready) window.claude.hot.ready(go); else go(window.claude?.hot?.data); Store.connect(() => { S = Store.get(); render(true); }); }
+if (empty && window.claude?.use) { const t = setTimeout(go, 6000); Store.connect(w => { if (w !== 'status') { S = Store.get(); render(true); } }).finally(() => { clearTimeout(t); go(); }); }
+else { if (window.claude?.hot?.ready) window.claude.hot.ready(go); else go(window.claude?.hot?.data); Store.connect(w => { if (w !== 'status') { S = Store.get(); render(true); } }); }
 
 Cloud.start();
 

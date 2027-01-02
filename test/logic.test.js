@@ -86,3 +86,11 @@ test('Ränge', () => {
   a.equal(L.expected(98, 'Brust', { kg: 82, sex: 'm', age: 30 }), 98); a.ok(Math.abs(L.expected(98, 'Brust', { kg: 64, sex: 'f' }) - 51) < 2);
   a.ok(L.expected(98, 'Brust', { kg: 82, sex: 'm', age: 60 }) < 98 * .8); a.equal(L.blend([3, 1, 1.1, .5]), 1.1); a.equal(L.blend([1, 2]), 1.5); a.equal(L.blend([1]), 1);
 });
+
+test('Kalorien', () => {
+  const k = (type, c) => L.cardioKcal({ type, sec: 3600, ...c }, 80);
+  a.equal(k('pole'), 360); a.equal(L.cardioKcal({ type: 'run', sec: 3600 }, null), null);
+  a.ok(Math.abs(k('run', { km: 10 }) - 842) < 5); a.ok(k('tread', { km: 10, inc: 2 }) > k('tread', { km: 10 })); a.ok(k('walk', { km: 5 }) > 200 && k('walk', { km: 5 }) < 320);
+  a.ok(k('hike', { km: 4, hm: 500 }) > k('hike', { km: 4 }) + 350); a.ok(Math.abs(k('row', { km: 12 }) - 659) < 8); for (const t of ['tread', 'stair', 'bike', 'air', 'cross', 'row', 'run', 'walk', 'hike', 'cycle', 'swim', 'rope', 'pole', 'other']) for (const c of [{}, { km: .2 }, { km: 60 }, { fl: 900 }]) { const x = k(t, c); a.ok(x >= 100 && x <= 2000, t + JSON.stringify(c) + x); }
+  const s = { start: 0, end: 36e5, items: [{ sets: Array(18).fill({}) }] }; a.ok(L.liftKcal(s, 80) > 280 && L.liftKcal(s, 80) < 400); a.ok(L.liftKcal({ ...s, end: 36e6 }, 80) < 800); a.equal(L.liftKcal(s, null), null);
+});

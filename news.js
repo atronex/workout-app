@@ -1,6 +1,9 @@
 /* Neuigkeiten für Nutzer, neueste zuerst. Nur was man in der App merkt, kurz und ohne Technik, höchstens vier Punkte je Eintrag.
    v: Version, ab der es dabei ist; d: Datum; je Punkt [Titel, Erklärung]. Kleine Korrekturen brauchen keinen Eintrag. */
 const NEWS = [
+  { v: '27.1.2y', d: '2027-01-02',
+    de: [['Kalorien', 'Die App schätzt jetzt bei Cardio und Krafttraining, wie viel du verbrannt hast. Dafür braucht sie nur dein Gewicht.'], ['Cardio in der Übungsliste', 'Unter Übungen gibt es jetzt einen eigenen Reiter für Cardio. Neu dabei: Pole Dance und Air Bike.']],
+    en: [['Calories', 'The app now estimates how much you burned in cardio and strength workouts. It only needs your weight.'], ['Cardio in the exercise list', 'Exercises now has its own tab for cardio. New: pole dance and air bike.']] },
   { v: '27.1.2x', d: '2027-01-02',
     de: [['Cardio', 'Laufband, Stairmaster, Rad, Laufen, Wandern und mehr: Tipp im Training auf das Herz neben dem Startknopf.'], ['Dein Cardio-Verlauf', 'Zeit, Distanz und Tempo findest du unter Fortschritt.']],
     en: [['Cardio', 'Treadmill, stairmaster, bike, running, hiking and more: tap the heart next to the start button on the Workout tab.'], ['Your cardio history', 'See time, distance and speed under Progress.']] },

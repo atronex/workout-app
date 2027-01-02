@@ -318,6 +318,28 @@
   }
   // Wert eines Muskels aus seinen Übungen: mittlerer der besten drei, damit ein Ausreißer nicht entscheidet
   const blend = a => { const b = [...a].sort((x, y) => y - x).slice(0, 3); return b.length === 2 ? (b[0] + b[1]) / 2 : b[b.length >> 1]; };
-  const api = { TIERS, tierOf, expected, blend, jumps, factor: () => 1, isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
+  // ---------- Kalorien ----------
+  // Verbrauch in MET (1 MET = 1 kcal je kg und Stunde). Richtwerte nach dem Compendium of Physical Activities 2024,
+  // Gehen und Laufen nach den ACSM-Formeln aus Tempo und Steigung, Rudern aus der Leistung (Concept2).
+  const line = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = pts[i - 1], [c, d] = pts[i]; return b + (d - b) * (x - a) / (c - a); } return pts.at(-1)[1]; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const MET = { bike: 7, air: 8, cross: 6, row: 6, run: 9, tread: 8, walk: 3.5, hike: 6, cycle: 7, swim: 6, rope: 11, stair: 9.3, pole: 4.5, other: 5 };
+  function cardioKcal(c, kg) {
+    if (!kg || !c.sec) return null; const h = c.sec / 3600, v = c.km ? c.km / h : 0, m = v * 1000 / 60, G = (c.inc || 0) / 100, t = c.type, climb = m => kg * 9.81 * m / .23 / 4184;
+    let met = MET[t] ?? MET.other, extra = 0;
+    if (['run', 'tread', 'walk', 'hike'].includes(t) && v) met = clamp((v < 7 || t === 'walk' || t === 'hike' ? .1 * m + 1.8 * m * G : .2 * m + .9 * m * G) + 3.5, 7, 80) / 3.5;
+    if ((t === 'cycle' || t === 'bike') && v) met = line(v, [[12, 4], [18, 6.8], [21, 8], [24, 10], [28, 12], [32, 14]]);
+    if (t === 'swim' && v) met = line(v, [[1, 4.5], [2, 5.8], [3, 8.3], [3.6, 9.8]]);
+    if (t === 'row' && v) { const w = 2.8 * (v / 3.6) ** 3; return Math.round(clamp(w * 3.44 + 300 * kg / 79.4, 3.5 * kg, 15 * kg) * h); }
+    if (t === 'stair' && c.fl) return Math.round(clamp(climb(c.fl * 3) + 1.5 * kg * h, 4 * kg * h, 14 * kg * h));
+    if (c.hm && (t === 'hike' || t === 'cycle')) extra = climb(c.hm);
+    return Math.round(met * kg * h + extra);
+  }
+  // Krafttraining: 3,5 MET bei langen Pausen bis 5 MET bei dichtem Training. Ohne Uhrzeit (Import) 3 Minuten je Satz.
+  function liftKcal(s, kg) {
+    const n = s.items.reduce((a, i) => a + i.sets.length, 0); if (!kg || !n) return null;
+    const min = s.day ? n * 3 : clamp((s.end - s.start) / 6e4, 1, n * 8 + 10); return Math.round(clamp(3.5 + (n / (min / 60) - 10) / 14 * 1.5, 3.5, 5) * kg * min / 60);
+  }
+  const api = { cardioKcal, liftKcal, TIERS, tierOf, expected, blend, jumps, factor: () => 1, isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof self !== 'undefined' ? self : this);

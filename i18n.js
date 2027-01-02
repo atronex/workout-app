@@ -1,6 +1,14 @@
 /* Sprache der Oberfläche. Der deutsche Text ist der Schlüssel; tr() liefert ihn in der gewählten Sprache.
    Neue Texte: im Code tr('Text') schreiben und hier die englische Fassung ergänzen. Fehlt sie, bleibt der Text deutsch. */
 const EN = {
+ "Kraft": "Strength",
+ "Geräte": "Machines",
+ "Draußen und mehr": "Outdoors and more",
+ "Mit eigenem Namen": "With your own name",
+ "Verlauf ansehen": "See history",
+ "ca.": "approx.",
+ "Verbrannt": "Burned",
+ "Trägst du im Profil dein Gewicht ein, rechnet die App die Kalorien selbst aus.": "Add your weight in your profile and the app works out the calories.",
  "Laufband": "Treadmill",
  "Stairmaster": "Stairmaster",
  "Rad im Gym": "Stationary bike",

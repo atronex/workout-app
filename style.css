@@ -204,3 +204,4 @@ dialog[open]{animation:up .32s cubic-bezier(.2,.8,.25,1)}dialog[open]::backdrop{
 .ctiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ctiles button{padding:0 0 8px;border-radius:14px;background:var(--soft);text-align:center}.ctiles .pic{width:100%;aspect-ratio:1;background:none}.ctiles b{display:block;font-size:14px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto;padding-inline:4px}
 .heart{display:grid;place-items:center}.heart svg{position:static;width:44%;height:44%;fill:none;stroke:light-dark(var(--gol),var(--god));stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .chead{display:flex;align-items:center;gap:14px}.chead .pic{width:112px;height:112px;flex:none;border-radius:14px}.chead .grow{flex:1}.chead b{display:block;font-size:20px}.chead small{display:block}
+.cbig .pic{width:100%;max-width:280px;aspect-ratio:1;border-radius:14px;margin-inline:auto}.cbig .heart svg{width:38%;height:38%}.th.heart{display:grid}

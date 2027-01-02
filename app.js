@@ -457,18 +457,23 @@ const TABS = { train: tr('Training'), ex: tr('Übungen'), plans: tr('Pläne'), p
 const nav = $('#nav'), tabKeys = Object.keys(TABS), calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 nav.innerHTML = `<i class="lens"></i>` + Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-k="${k}">${ic(k)}${t}</button>`).join('');
 function paintNav(t) {
-  const now = tabKeys.indexOf(ui.tab === 'cal' ? 'train' : ui.tab), at = t == null ? now : Math.round(t); nav.classList.toggle('none', at < 0);
+  const now = tabKeys.indexOf(ui.tab === 'cal' ? 'train' : ui.tab), at = t == null ? now : Math.max(0, Math.min(3, Math.round(t))); nav.classList.toggle('none', at < 0);
   if (at >= 0) nav.style.setProperty('--t', t ?? now);
-  nav.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === at); if (i === now) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  nav.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === at); b.style.scale = t == null ? '' : 1 + .18 * Math.max(0, 1 - Math.abs(i - t));  if (i === now) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
 let swipe = null, noClick = 0;
-const swipeTo = x => { const b = nav.getBoundingClientRect(); paintNav(swipe.t = Math.max(0, Math.min(3, (x - b.left - 5) / ((b.width - 10) / 4) - .5))); };
-const grab = () => { if (!swipe || swipe.on) return; swipe.on = true; nav.classList.add('grab'); try { nav.setPointerCapture(swipe.id); } catch {} swipeTo(swipe.now); };
-nav.addEventListener('pointerdown', e => { if (e.button || swipe) return; swipe = { id: e.pointerId, x: e.clientX, now: e.clientX, hold: setTimeout(grab, 220) }; });
-nav.addEventListener('pointermove', e => { if (swipe?.id !== e.pointerId) return; swipe.now = e.clientX; if (Math.abs(e.clientX - swipe.x) > 7) grab(); if (swipe.on) swipeTo(e.clientX); });
+const under = x => { const b = nav.getBoundingClientRect(); return Math.max(-.3, Math.min(3.3, (x - b.left - 5) / ((b.width - 10) / 4) - .5)); };
+// Die Linse liegt genau unter dem Daumen, ohne Einrasten; nur ganz am Anfang gleitet sie kurz zu ihm hin
+function follow(now) {
+  const w = swipe; if (!w?.on) return; w.t0 ??= now; const k = Math.min(1, (now - w.t0) / 110);
+  w.t = k < 1 ? w.from + (under(w.now) - w.from) * (1 - (1 - k) ** 3) : under(w.now); paintNav(w.t); requestAnimationFrame(follow);
+}
+const grab = () => { const w = swipe; if (!w || w.on) return; w.on = true; w.from = w.t = Math.max(0, +getComputedStyle(nav).getPropertyValue('--t') || 0); nav.classList.add('grab'); try { nav.setPointerCapture(w.id); } catch {} requestAnimationFrame(follow); };
+nav.addEventListener('pointerdown', e => { if (e.button || swipe) return; swipe = { id: e.pointerId, x: e.clientX, now: e.clientX, hold: setTimeout(grab, 130) }; });
+nav.addEventListener('pointermove', e => { if (swipe?.id !== e.pointerId) return; swipe.now = e.clientX; if (Math.abs(e.clientX - swipe.x) > 4) grab(); });
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => {
   if (swipe?.id !== e.pointerId) return; const w = swipe; swipe = null; clearTimeout(w.hold); nav.classList.remove('grab'); if (!w.on) return;
-  noClick = performance.now() + 80; const k = tabKeys[Math.round(w.t)]; if (n === 'pointerup' && k !== ui.tab) A.tab({ k }); else paintNav();
+  noClick = performance.now() + 80; const k = tabKeys[Math.max(0, Math.min(3, Math.round(under(w.now))))]; if (n === 'pointerup' && k !== ui.tab) A.tab({ k }); else paintNav();
 });
 
 // ---------- Sortieren: halten, anheben, ziehen ----------
@@ -511,7 +516,7 @@ function drop(ok) {
 document.addEventListener('pointerdown', e => {
   if (press || drag) { clearTimeout(press?.t); press = null; if (drag) drop(false); return; }
   const el = e.target.closest('[data-sort]>[data-i]'); if (!el || e.button || e.target.closest('input')) return;
-  press = { el, x: e.clientX, y: e.clientY, id: e.pointerId, mouse: e.pointerType === 'mouse' }; press.t = setTimeout(lift, 330);
+  press = { el, x: e.clientX, y: e.clientY, id: e.pointerId, mouse: e.pointerType === 'mouse' }; press.t = setTimeout(lift, 270);
 });
 document.addEventListener('pointermove', e => {
   if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.mouse ? 5 : 9)) { clearTimeout(press.t); if (press.mouse) lift(); else press = null; }

@@ -102,11 +102,9 @@ const head = t => `<header class="top in"><h1>${t}</h1>${corner()}</header>`;
 // ---------- Training: Start ----------
 function vHome() {
   const p = plan(), d = nextDay(), log = done(), demo = S.sessions.some(s => s.demo);
-  if (!p) return `<section class="field"><header class="top in"><h1>Womit willst du trainieren?</h1>${corner()}</header>
-    <div class="in">${gear(LIB.get('bench'), 102.5).replace(/<p class="load.*$/, '')}<p style="padding-block:10px 22px">Wähle einen Plan. Du kannst später alles ändern.</p></div></section>
-    <div class="in"><div class="list" style="border:0">${TEMPLATES.map((t, i) => `<button class="li" data-a="tpl" data-i="${i}"><span class="grow"><b>${t.name}</b><small>${t.info}</small></span>${ic2('right')}</button>`).join('')}
-    <button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Eigener Plan</b><small>Selbst zusammenstellen</small></span>${ic2('right')}</button></div>
-    <div class="sec row wrap"><button class="btn" data-a="data">Caliber oder Hevy importieren</button><button class="btn" data-a="demo">Mit Beispieldaten ausprobieren</button></div></div>`;
+  if (!p) return `<section class="field"><header class="top in"><h1>Erstelle deinen Plan</h1>${corner()}</header>
+    <div class="in">${gear(LIB.get('bench'), 100).replace(/<p class="load.*$/, '')}<button class="save" style="margin-top:22px" data-a="newPlan">Plan erstellen</button></div></section>
+    <div class="in"><div class="sec stack">${canDerive() ? '<button class="btn wide" data-a="fromLog">Plan aus meinen Trainings</button>' : ''}<button class="btn wide" data-a="data">Aus Caliber oder Hevy importieren</button>${Cloud.available() && !Cloud.user() && !Cloud.pending() ? '<button class="btn wide" data-a="login">Ich habe schon ein Konto</button>' : ''}</div>${demo ? '<button class="lnk" data-a="demoOff">Beispieldaten entfernen</button>' : ''}</div>`;
   const items = d ? d.items.filter(i => exById(i.ex)).map(i => ({ i, e: exById(i.ex), g: L.suggest(eff(exById(i.ex)), i, L.historyOf(S.sessions, i.ex)) })) : [];
   const topW = g => Math.max(0, ...g.sets.map(s => s.w || 0)) || null;
   return `<section class="field"><header class="top in"><div><h1>${d ? esc(d.name) : esc(p.name)}</h1><p class="s" style="margin-top:6px">${d ? esc(p.name) : 'Noch keine Tage'}</p></div>${corner()}</header>
@@ -163,10 +161,11 @@ const exFilter = cb => `<input id="q" data-c="q" data-cb="${cb}" type="search" v
 const vEx = () => `${head('Übungen')}<div class="in"><button class="btn main wide" style="margin-bottom:12px" data-a="newEx" data-name="">Neue Übung</button>${exFilter('exInfo')}<div class="end"></div></div>`;
 
 // ---------- Pläne ----------
+const canDerive = () => L.derivePlan(S.sessions, exById).length > 1;
 function vPlans() {
   const p = S.plans.find(x => x.id === ui.editPlan);
   if (!p) return `${head('Pläne')}<div class="in">${S.plans.length ? `<div class="list">${S.plans.map(x => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><small>${pl(x.days.length, 'Tag', 'Tage')}</small></span>${x === plan() ? '<small>Aktiv</small>' : `<button class="btn" data-a="usePlan" data-id="${x.id}">Aktivieren</button>`}<button class="btn" data-a="editPlan" data-id="${x.id}">Bearbeiten</button></div>`).join('')}</div>` : ''}
-    <section class="sec"><h2>Neuer Plan</h2><div class="list">${L.derivePlan(S.sessions, exById).length > 1 ? '<button class="li" data-a="fromLog"><span class="grow"><b>Aus meinen letzten Trainings</b></span></button>' : ''}${TEMPLATES.map((t, i) => `<button class="li" data-a="tpl" data-i="${i}"><span class="grow"><b>${t.name}</b><small>${t.info}</small></span></button>`).join('')}<button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Leerer Plan</b></span></button></div></section></div>`;
+    <div class="stack" style="padding-top:20px"><button class="btn main wide" data-a="newPlan">Neuer Plan</button>${!S.plans.length && canDerive() ? '<button class="btn wide" data-a="fromLog">Plan aus meinen Trainings</button>' : ''}</div></div>`;
   return `<header class="top in"><h1>Plan bearbeiten</h1><button class="btn main" data-a="editPlan" data-id="">Fertig</button></header><div class="in"><label>Name des Plans<input id="pn" data-c="pname" value="${esc(p.name)}"></label>
   ${p.days.map((d, di) => `<section class="sec"><div class="row"><input id="dn${di}" aria-label="Name des Tages" data-c="dname" data-d="${di}" value="${esc(d.name)}" style="font-weight:700;font-size:18px">${ib('up', 'dayUp', 'Tag nach oben', `data-d="${di}"`)}${ib('x', 'dayDel', 'Tag löschen', `data-d="${di}"`)}</div>
     ${d.items.map((it, i) => `<div class="pi"><div class="row">${exById(it.ex) ? thumb(exById(it.ex)) : ''}<b class="grow">${esc(exName(it.ex))}</b>${ib('swap', 'pSwap', 'Übung ersetzen', `data-d="${di}" data-i="${i}"`)}${ib('up', 'pUp', 'Nach oben', `data-d="${di}" data-i="${i}"`)}${ib('x', 'pDel', 'Übung entfernen', `data-d="${di}" data-i="${i}"`)}</div>
@@ -185,7 +184,7 @@ function progEx() {
 let series = [];
 function vProg() {
   const id = progEx();
-  if (!id) return `${head('Fortschritt')}<div class="in"><p>Nach deinem ersten Training siehst du hier deinen Fortschritt.</p><div class="row wrap" style="padding-top:16px"><button class="btn main" data-a="data">Daten importieren</button><button class="btn" data-a="demo">Beispieldaten laden</button></div></div>`;
+  if (!id) return `${head('Fortschritt')}<div class="in"><p>Nach deinem ersten Training siehst du hier deinen Fortschritt.</p><div class="row wrap" style="padding-top:16px"><button class="btn main" data-a="data">Daten importieren</button></div></div>`;
   const ex = exById(id), noW = ex.assist || ex.equip === 'bw' && !L.historyOf(S.sessions, id).some(h => h.sets.some(s => s.w)), met = noW ? 'reps' : ui.metric, unit = met === 'reps' ? 'Wdh.' : unitTxt(ex, modeOf(ex));
   const fam = familyOf(id).filter(e => e.id === id || L.historyOf(S.sessions, e.id).length), from = ui.range ? Date.now() - ui.range * L.DAY : 0;
   series = (ui.cmp && fam.length > 1 ? fam : [ex]).slice(0, 3).map((e, i) => ({ e, c: `var(--s${i + 1})`, pts: L.trend(S.sessions, e.id, met).filter(p => p.ts >= from) }));
@@ -370,10 +369,9 @@ const A = {
   async delAccYes(d, el) { el.disabled = true; try { await Cloud.remove(); S = Store.get(); close(); render(); toast('Konto gelöscht'); } catch (e) { el.disabled = false; $('#a-err').textContent = Cloud.message(e); } },
   more(d, el) { ui.more = !el.parentNode.open; }, reload() { location.reload(); }, close, undo() { const f = undoFn; $('#toast').hidden = true; f?.(); },
   day(d) { ui.day = d.id; render(true); }, allLog() { ui.allLog = true; render(true); },
-  tpl(d) {
-    const t = TEMPLATES[+d.i], p = t ? { id: uid(), name: t.name, days: t.days.map(([name, ...x]) => ({ id: uid(), name, items: x.map(([ex, sets, min, max, rest]) => ({ ex, sets, min, max, rest })) })) } : { id: uid(), name: 'Mein Plan', days: [{ id: uid(), name: 'Tag 1', items: [] }] };
-    const first = !S.plans.length; S.plans.push(p); if (first) S.plan = p.id; Store.save();
-    if (!t || ui.tab === 'plans') { ui.tab = 'plans'; ui.editPlan = p.id; } render();
+  newPlan() {
+    const p = { id: uid(), name: S.plans.length ? `Plan ${S.plans.length + 1}` : 'Mein Plan', days: [{ id: uid(), name: 'Tag 1', items: [] }] };
+    if (!S.plans.length) S.plan = p.id; S.plans.push(p); Store.save(); ui.tab = 'plans'; ui.editPlan = p.id; render();
   },
   start(d) {
     const p = plan(), day = p?.days.find(x => x.id === d.id);
@@ -526,7 +524,7 @@ const A = {
     S.plans.push(p); S.plan = p.id; ui.day = null; S.sessions.forEach(s => { const d = !s.demo && p.days.find(x => x.name === s.name); if (d) { s.planId = p.id; s.dayId = d.id; } });
     Store.save('all'); ui.editPlan = null; ui.tab = 'train'; render(); toast('Plan erstellt');
   },
-  demo() { makeDemo(); ui.tab = 'train'; render(); }, demoOff() { undoable('Beispieldaten entfernt', () => { S.sessions = S.sessions.filter(s => !s.demo); S.ex = S.ex.filter(e => !e.demo || S.sessions.some(s => s.items.some(i => i.ex === e.id))); }); }
+  demoOff() { undoable('Beispieldaten entfernt', () => { S.sessions = S.sessions.filter(s => !s.demo); S.ex = S.ex.filter(e => !e.demo || S.sessions.some(s => s.items.some(i => i.ex === e.id))); }); }
 };
 const samePlan = days => S.plans.find(p => p.days.length === days.length && p.days.every(d => days.some(x => x.name === d.name)));
 const eP = () => S.plans.find(p => p.id === ui.editPlan);
@@ -581,22 +579,6 @@ for (const t of ['input', 'change']) document.addEventListener(t, e => { const k
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.f === 'auth') { const m = $('#a-mail').value.trim(), p = $('#a-pw').value; auth(() => authMode === 'up' ? Cloud.signUp(m, p) : Cloud.signIn(m, p)); } });
 document.addEventListener('focusin', e => { if (e.target.matches('.step input, .pi input')) e.target.select(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])') && !e.target.form) e.target.blur(); });
-
-// ---------- Beispieldaten ----------
-function makeDemo() {
-  if (!S.plans.length) A.tpl({ i: 0 });
-  const p = plan(), base = { bench: 72.5, 'ohp-db': 20, 'press-inc-mc': 50, 'lateral-db': 8, 'tri-rope': 20, 'row-bb': 60, lat: 55, 'row-cb': 50, facepull: 17.5, 'curl-db': 12, squat: 90, rdl: 80, legpress: 140, 'legcurl-sit': 40, 'calf-stand': 60 };
-  const vid = 'xdemo-lat'; if (!S.ex.some(e => e.id === vid)) S.ex.push({ id: vid, name: 'Latzug, Gerät im Hotel', base: 'lat', muscle: 'Rücken', sec: ['Bizeps'], equip: 'mc', step: 5, bar: 20, rule: 'double', demo: true });
-  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, out = [], t0 = new Date(); t0.setHours(18, 10, 0, 0);
-  const off = []; for (let d = 98; d >= 1; d--) if ([1, 3, 5].includes(new Date(t0 - d * L.DAY).getDay())) off.push(d);
-  off.forEach((d, n) => {
-    const day = p.days[n % p.days.length], start = t0 - d * L.DAY;
-    out.push({ id: 'demo' + n, demo: true, start, end: start + (58 + rnd() * 20) * 6e4, planId: p.id, dayId: day.id, name: day.name, items: day.items.map(it => {
-      const ex = it.ex === 'lat' && n % 12 === 4 ? vid : it.ex, e = exById(ex), h = L.historyOf(out, ex), g = L.suggest(e, it, h);
-      return { ex, sets: g.sets.map((s, i) => ({ w: s.w ?? base[it.ex] ?? 20, r: Math.max(it.min - 1, Math.min(it.max, s.r + (rnd() < .3 ? 1 : rnd() < .25 ? -1 : 0) - (i === 2 && rnd() < .3 ? 1 : 0))), t: 'n' })) }; }) });
-  });
-  S.sessions = S.sessions.filter(s => !s.demo).concat(out); Store.save('all');
-}
 
 // ---------- Start ----------
 window.claude?.hot?.snapshot?.(() => ({ tab: ui.tab, editPlan: ui.editPlan, prog: ui.prog }));

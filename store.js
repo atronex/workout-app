@@ -46,6 +46,7 @@ const Store = (() => {
       if (ha === hb || hb === h) take = 'a';                       // gleich, oder nur hier geändert/gelöscht
       else if (ha === h) take = 'b';                               // nur im Konto geändert/gelöscht
       else if (ha === null) take = 'b'; else if (hb === null) take = 'a'; // ändern schlägt löschen
+      else if (a === null || b === null) take = a === null ? 'b' : 'a'; // z. B. noch kein aktiver Plan im Konto
       else if (!!a.ed !== !!b.ed) take = a.ed ? 'a' : 'b';         // von Hand korrigiert schlägt importiert
       else take = preferB ? 'b' : 'a';
       const has = take === 'a' ? ha !== null : hb !== null; if (has) out.set(id, take === 'a' ? a : b);
@@ -71,10 +72,26 @@ const Store = (() => {
       if (t && t.id !== p.id) { planMap[p.id] = t.id; p.days.forEach((d, i) => { const e = t.days[i]; if (e) dayMap[d.id] = e.id; }); }
       return !t || t.id === p.id;
     });
-    S.plans.forEach(p => { p.days.forEach(d => d.items.forEach(i => { i.ex = ex(i.ex); })); if (rpl.some(q => q.id !== p.id && nm(q.name) === nm(p.name))) p.name += ' (anderes Gerät)'; });
+    S.plans.forEach(p => { p.days.forEach(d => d.items.forEach(i => { i.ex = ex(i.ex); })); if (rpl.some(q => q.id !== p.id && nm(q.name) === nm(p.name))) p.name += MARK; });
     const fix = s => { if (!s) return; s.items.forEach(i => { i.ex = ex(i.ex); if (i.from) i.from = ex(i.from); }); if (s.planId) { s.planId = planMap[s.planId] || s.planId; s.dayId = dayMap[s.dayId] || s.dayId; } };
     S.sessions.forEach(fix); fix(S.cur); S.plan = planMap[S.plan] || S.plan;
     S.exo = Object.fromEntries(Object.entries(S.exo).map(([k, v]) => [ex(k), v]));
+  }
+
+  // Doppelte Pläne vom zweiten Gerät: gleicher Name und gleiche Tage wird ein Plan, der vollständigere bleibt
+  const MARK = ' (anderes Gerät)';
+  function tidy() {
+    let hit = false; const names = p => new Set(p.days.map(d => d.name.trim().toLowerCase())), size = p => p.days.reduce((a, d) => a + d.items.length, 0), inside = (a, b) => [...a].every(x => b.has(x));
+    for (const x of S.plans.filter(p => p.name.endsWith(MARK))) {
+      hit = true; x.name = x.name.slice(0, -MARK.length);
+      const o = S.plans.find(p => p !== x && p.name === x.name && (inside(names(p), names(x)) || inside(names(x), names(p))));
+      if (!o) { if (S.plans.some(p => p !== x && p.name === x.name)) x.name += ' 2'; continue; }
+      const a = names(o), b = names(x), keep = a.size !== b.size ? (a.size > b.size ? o : x) : size(x) > size(o) ? x : o, drop = keep === o ? x : o;
+      const day = Object.fromEntries(drop.days.map(d => [d.id, keep.days.find(k => k.name.trim().toLowerCase() === d.name.trim().toLowerCase())?.id || null]));
+      [...S.sessions, S.cur].forEach(s => { if (s?.planId === drop.id) { s.planId = keep.id; s.dayId = day[s.dayId] || null; } });
+      if (S.plan === drop.id) S.plan = keep.id; S.plans = S.plans.filter(p => p !== drop);
+    }
+    return hit;
   }
 
   // ---------- Abgleichen ----------
@@ -99,7 +116,7 @@ const Store = (() => {
       S.base[k] = hashes(B);
       if (pushN || (!R[k] && out.size)) todo.push([k, out]);
     }
-    S.synced = true; local(); if (changed) notify();
+    const tidied = tidy(); S.synced = true; local(); if (changed || tidied) notify();
     if (todo.length) { S.mark = true; local(); } // bleibt gesetzt, bis auch die Marke geschrieben ist (App kann mittendrin geschlossen werden)
     for (const [k, out] of todo) {
       const now = Date.now(), d = clone(toDoc(k, out)), h = hashes(docItems(k, d));
@@ -114,6 +131,7 @@ const Store = (() => {
       await c.doc('meta').set({ u: Date.now(), tag }); if (g !== gen) return;
       seen = tag; S.mark = false; local(); if (miss) setTimeout(() => sync(true), 0);
     }
+    if (tidied) setTimeout(() => sync(false), 0);
   }
   // Immer nur ein Abgleich gleichzeitig; hängende Verbindungen brechen nach 20 s ab
   const limit = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]);

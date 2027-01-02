@@ -10,7 +10,7 @@
 const Store = (() => {
   const KEY = 'workout.v1', SETS = ['plan', 'sound', 'disc', 'restDef', 'sideDef'];
   const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', sessions: [], base: {}, u: {}, synced: false, account: null });
-  let S = blank(), col = null, timer = 0, status = 'local', localOk = true, lastOk = 0, seen = null, gen = 0, retry = 0, notify = () => {}, chain = Promise.resolve();
+  let S = blank(), col = null, timer = 0, status = 'local', localOk = true, lastOk = 0, seen = null, why = '', gen = 0, retry = 0, notify = () => {}, chain = Promise.resolve();
   const month = ts => { const d = new Date(ts); return `m-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const clone = x => JSON.parse(JSON.stringify(x));
   const hash = x => { const s = JSON.stringify(x); let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 ^ c) >>> 0; } return a.toString(36) + b.toString(36); };
@@ -100,21 +100,28 @@ const Store = (() => {
       if (pushN || (!R[k] && out.size)) todo.push([k, out]);
     }
     S.synced = true; local(); if (changed) notify();
+    if (todo.length) { S.mark = true; local(); } // bleibt gesetzt, bis auch die Marke geschrieben ist (App kann mittendrin geschlossen werden)
     for (const [k, out] of todo) {
       const now = Date.now(), d = clone(toDoc(k, out)), h = hashes(docItems(k, d));
       await c.doc(k).set({ ...d, u: now }); if (g !== gen) return;
       S.base[k] = h; S.u[k] = now; local();
     }
-    if (todo.length) { seen = Math.random().toString(36).slice(2); await c.doc('meta').set({ u: Date.now(), tag: seen }); }
-    else if (full) seen = R.meta?.tag ?? seen;
+    if (full) seen = R.meta?.tag ?? null;
+    if (S.mark) {
+      // Hat inzwischen ein anderes Gerät etwas hochgeladen, dessen Marke nicht still überschreiben, sondern danach neu laden
+      const other = (await c.doc('meta').get())?.tag ?? null; if (g !== gen) return;
+      const miss = other !== seen, tag = Math.random().toString(36).slice(2);
+      await c.doc('meta').set({ u: Date.now(), tag }); if (g !== gen) return;
+      seen = tag; S.mark = false; local(); if (miss) setTimeout(() => sync(true), 0);
+    }
   }
   // Immer nur ein Abgleich gleichzeitig; hängende Verbindungen brechen nach 20 s ab
   const limit = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]);
   function sync(full) {
     const job = chain.then(async () => {
       if (!col) return false; const g = gen;
-      try { await limit(run(full)); if (g !== gen) return false; status = 'cloud'; lastOk = Date.now(); clearTimeout(retry); return true; }
-      catch { if (g !== gen) return false; status = 'error'; clearTimeout(retry); retry = setTimeout(() => sync(true), 15000); return false; }
+      try { await limit(run(full)); if (g !== gen) return false; status = 'cloud'; why = ''; lastOk = Date.now(); clearTimeout(retry); return true; }
+      catch (e) { if (g !== gen) return false; status = 'error'; why = String(e?.code || e?.message || e).slice(0, 120); clearTimeout(retry); retry = setTimeout(() => sync(true), 15000); return false; }
       finally { notify('status'); }
     });
     chain = job.catch(() => {}); return job;
@@ -125,13 +132,14 @@ const Store = (() => {
 
   // ---------- Lokal ----------
   function local() { try { localStorage.setItem(KEY, JSON.stringify(S)); localOk = true; } catch { localOk = false; } }
-  function save() { local(); if (col) { clearTimeout(timer); timer = setTimeout(() => sync(false), 900); } }
+  function save(all) { local(); if (col) { clearTimeout(timer); timer = setTimeout(() => sync(false), all ? 0 : 900); } }
   let watching = false;
   function watch() {
     if (watching) return; watching = true;
     document.addEventListener('visibilitychange', () => { if (!col) return; if (document.visibilityState === 'hidden') { clearTimeout(timer); if (!clean()) sync(false); } else sync(true); });
     window.addEventListener('online', () => col && sync(true));
-    setInterval(peek, 20000);
+    window.addEventListener('focus', peek); // am PC: zurück ins Fenster geklickt
+    setInterval(peek, 10000);
   }
   function start(c, onChange) { gen++; col = c; seen = null; chain = Promise.resolve(); notify = onChange; watch(); return sync(true); }
   const stop = () => { gen++; clearTimeout(timer); clearTimeout(retry); col = null; status = 'local'; chain = Promise.resolve(); };
@@ -159,7 +167,9 @@ const Store = (() => {
     detach() { stop(); S = blank(); local(); },                                            // Abmelden: Gerät leeren
     unlink() { stop(); Object.assign(S, { account: null, synced: false, base: {}, u: {} }); local(); }, // Konto gelöscht: Daten bleiben lokal
     pause() { gen++; clearTimeout(timer); const c = col; col = null; return () => { col = c; S.base = {}; sync(true); }; },
-    sync: () => sync(true),
+    sync: () => sync(true), why: () => status === 'error' ? why : '',
+    // Was nach dem letzten Abgleich im Konto liegt: Anzahl der Trainings
+    remote: () => Object.entries(S.base).reduce((n, [k, b]) => n + (k.startsWith('m-') ? Object.keys(b).length : 0), 0),
     replace(j) { const { base, u, synced, account } = S; S = { ...blank(), ...j, base, u, synced, account }; save(); },
     status: () => status === 'cloud' ? (S.account ? `Abgeglichen um ${new Date(lastOk).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : 'Gespeichert auf diesem Gerät und privat in deinem Claude-Konto.')
       : status === 'error' ? 'Auf diesem Gerät gespeichert. Der Abgleich klappt gerade nicht und wird wiederholt.'

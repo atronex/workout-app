@@ -1,9 +1,9 @@
 /* Offline-Speicher: Jede Version liegt vollständig in ihrem eigenen Speicher.
    Ändert sich die Nummer, lädt der Browser alles neu und die App zeigt "Neue Version". */
-const VERSION = '27.1.2l', CACHE = 'workout-' + VERSION;
+const VERSION = '27.1.2m', CACHE = 'workout-' + VERSION;
 importScripts('images.js');
-const FILES = ['./', 'index.html', 'style.css', 'version.js', 'logic.js', 'data.js', 'images.js', 'store.js', 'config.js', 'cloud.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
-const PICS = [...IMAGES.ex, ...IMAGES.maps.flatMap(m => [m + '-f', m + '-b'])].map(n => 'img/' + n + '.webp');
+const FILES = ['./', 'index.html', 'style.css', 'version.js', 'i18n.js', 'logic.js', 'data.js', 'images.js', 'store.js', 'config.js', 'cloud.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const PICS = [...IMAGES.ex, ...Object.keys(IMAGES.gear).map(k => 'g-' + k), ...IMAGES.maps.flatMap(m => [m + '-f', m + '-b'])].map(n => 'img/' + n + '.webp');
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))).then(() => Promise.allSettled(PICS.map(p => c.add(p))))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('workout-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 // Eigene Dateien aus dem Speicher der Version, Schriften und Firebase-Code dauerhaft; Datenbank und Anmeldung nie

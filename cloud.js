@@ -24,15 +24,15 @@ const Cloud = (() => {
     set('in');
   }
   const TXT = {
-    'invalid-credential': 'E-Mail oder Passwort stimmt nicht.', 'wrong-password': 'E-Mail oder Passwort stimmt nicht.', 'user-not-found': 'E-Mail oder Passwort stimmt nicht.',
-    'invalid-email': 'Diese E-Mail-Adresse ist ungültig.', 'email-already-in-use': 'Für diese E-Mail gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.',
-    'weak-password': 'Das Passwort braucht mindestens 6 Zeichen.', 'password-does-not-meet-requirements': 'Das Passwort erfüllt die Vorgaben nicht. Nimm ein längeres mit Buchstaben und Zahlen.',
-    'too-many-requests': 'Zu viele Versuche. Warte ein paar Minuten.', 'network-request-failed': 'Keine Verbindung. Prüfe dein Internet.',
-    'popup-blocked': 'Dein Browser hat das Google-Fenster blockiert. Erlaube Pop-ups oder nutze E-Mail und Passwort.', 'operation-not-supported-in-this-environment': 'Google geht hier nicht. Nutze E-Mail und Passwort.',
-    'popup-closed-by-user': '', 'cancelled-popup-request': '', 'unauthorized-domain': 'Diese Adresse ist in Firebase noch nicht freigegeben (Authentication, Settings, Authorized domains).',
-    'operation-not-allowed': 'Dieser Anmeldeweg ist in Firebase noch nicht eingeschaltet.', 'requires-recent-login': 'Melde dich zur Sicherheit einmal ab und neu an, dann klappt das Löschen.'
+    'invalid-credential': tr('E-Mail oder Passwort stimmt nicht.'), 'wrong-password': tr('E-Mail oder Passwort stimmt nicht.'), 'user-not-found': tr('E-Mail oder Passwort stimmt nicht.'),
+    'invalid-email': tr('Diese E-Mail-Adresse ist ungültig.'), 'email-already-in-use': tr('Für diese E-Mail gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.'),
+    'weak-password': tr('Das Passwort braucht mindestens 6 Zeichen.'), 'password-does-not-meet-requirements': tr('Das Passwort erfüllt die Vorgaben nicht. Nimm ein längeres mit Buchstaben und Zahlen.'),
+    'too-many-requests': tr('Zu viele Versuche. Warte ein paar Minuten.'), 'network-request-failed': tr('Keine Verbindung. Prüfe dein Internet.'),
+    'popup-blocked': tr('Dein Browser hat das Google-Fenster blockiert. Erlaube Pop-ups oder nutze E-Mail und Passwort.'), 'operation-not-supported-in-this-environment': tr('Google geht hier nicht. Nutze E-Mail und Passwort.'),
+    'popup-closed-by-user': '', 'cancelled-popup-request': '', 'unauthorized-domain': tr('Diese Adresse ist in Firebase noch nicht freigegeben (Authentication, Settings, Authorized domains).'),
+    'operation-not-allowed': tr('Dieser Anmeldeweg ist in Firebase noch nicht eingeschaltet.'), 'requires-recent-login': tr('Melde dich zur Sicherheit einmal ab und neu an, dann klappt das Löschen.')
   };
-  const message = e => { const c = String(e?.code || '').replace('auth/', ''); return c in TXT ? TXT[c] : navigator.onLine === false ? TXT['network-request-failed'] : `Das hat nicht geklappt${c ? ` (${c})` : ''}.`; };
+  const message = e => { const c = String(e?.code || '').replace('auth/', ''); return c in TXT ? TXT[c] : navigator.onLine === false ? TXT['network-request-failed'] : `${tr('Das hat nicht geklappt')}${c ? ` (${c})` : ''}.`; };
 
   return {
     available, load, message, state: () => state, user: () => user, pending: () => available() && remembered() && !user,

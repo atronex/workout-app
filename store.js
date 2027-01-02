@@ -8,8 +8,8 @@
    S.base merkt sich, wie jeder Eintrag beim letzten Abgleich aussah. Hat ihn nur eine Seite geändert
    oder gelöscht, gilt deren Stand. Uhrzeiten der Geräte spielen dafür keine Rolle. */
 const Store = (() => {
-  const KEY = 'workout.v1', SETS = ['plan', 'sound', 'disc', 'restDef', 'sideDef'];
-  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', sessions: [], base: {}, u: {}, synced: false, account: null });
+  const KEY = 'workout.v1', SETS = ['plan', 'sound', 'disc', 'restDef', 'sideDef', 'lang', 'exLang'];
+  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', lang: null, exLang: null, sessions: [], base: {}, u: {}, synced: false, account: null });
   let S = blank(), col = null, timer = 0, status = 'local', localOk = true, lastOk = 0, seen = null, why = '', gen = 0, retry = 0, notify = () => {}, chain = Promise.resolve();
   const month = ts => { const d = new Date(ts); return `m-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const clone = x => JSON.parse(JSON.stringify(x));
@@ -185,13 +185,13 @@ const Store = (() => {
     detach() { stop(); S = blank(); local(); },                                            // Abmelden: Gerät leeren
     unlink() { stop(); Object.assign(S, { account: null, synced: false, base: {}, u: {} }); local(); }, // Konto gelöscht: Daten bleiben lokal
     pause() { gen++; clearTimeout(timer); const c = col; col = null; return () => { col = c; S.base = {}; sync(true); }; },
-    last: () => lastOk ? new Date(lastOk).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : '–',
+    last: () => lastOk ? new Date(lastOk).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '–',
     sync: () => sync(true), why: () => status === 'error' ? why : '',
     // Was nach dem letzten Abgleich im Konto liegt: Anzahl der Trainings
     remote: () => Object.entries(S.base).reduce((n, [k, b]) => n + (k.startsWith('m-') ? Object.keys(b).length : 0), 0),
     replace(j) { const { base, u, synced, account } = S; S = { ...blank(), ...j, base, u, synced, account }; save(); },
-    status: () => status === 'cloud' ? (S.account ? 'Abgeglichen' : 'Gespeichert, auch in deinem Claude-Konto.')
-      : status === 'error' ? 'Nur auf diesem Gerät gespeichert. Der Abgleich wird wiederholt.'
-      : localOk ? 'Nur in diesem Browser gespeichert. Sichere ab und zu ein Backup.' : 'Dieser Browser speichert nichts. Sichere vor dem Schließen ein Backup.'
+    status: () => status === 'cloud' ? (S.account ? tr('Abgeglichen') : tr('Gespeichert, auch in deinem Claude-Konto.'))
+      : status === 'error' ? tr('Nur auf diesem Gerät gespeichert. Der Abgleich wird wiederholt.')
+      : localOk ? tr('Nur in diesem Browser gespeichert. Sichere ab und zu ein Backup.') : tr('Dieser Browser speichert nichts. Sichere vor dem Schließen ein Backup.')
   };
 })();

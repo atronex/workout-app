@@ -18,6 +18,12 @@ with sync_playwright() as p:
     ids=g.evaluate('Object.keys(SC)');bad=[i for i in ids if not any(e['id']==i for e in lib)];assert not bad,bad
     for i in ids:
         if (not only or i in only) and (only or not os.path.exists(I+i+'.webp')): out('n=>render(SC[n](),440,440,2)',i,i+'.webp');print(i,flush=True)
+    # Leere Geräte für die Gewichtsgrafik (gear.js)
+    gear=json.load(open(H+'/gear.json')) if os.path.exists(H+'/gear.json') else {}
+    for n in g.evaluate('Object.keys(GS)'):
+        if 'g-'+n in only or (not only and not os.path.exists(I+'g-'+n+'.webp')):
+            x=g.evaluate('n=>renderGear(n,480,360,2)',n);open(I+'g-'+n+'.webp','wb').write(base64.b64decode(x['url'].split(',')[1]));gear[n]=x['meta'];print('g-'+n,flush=True)
+    json.dump(gear,open(H+'/gear.json','w'))
     if not only:
         for c in combos:
             for v in 'fb':
@@ -41,6 +47,6 @@ for v in 'fb':
             q=(ys-y)**2+(xs-x)**2;j=q.argmin();r+='abcdefghijk'[idx[ys[j],xs[j]]] if q[j]<=12 else '.'
         rows.append(r)
     grid[v]=rows
-open(R+'/images.js','w').write('/* Erzeugt von render/build.py, nicht von Hand ändern. */\nconst IMAGES = '+json.dumps({'ex':ids,'maps':[key(c) for c in combos],'hit':grid},separators=(',',':'))+';\n')
+open(R+'/images.js','w').write('/* Erzeugt von render/build.py, nicht von Hand ändern. */\nconst IMAGES = '+json.dumps({'ex':ids,'gear':gear,'maps':[key(c) for c in combos],'hit':grid},separators=(',',':'))+';\n')
 print('\n'.join(a+'  '+b for a,b in zip(grid['f'][::3],grid['b'][::3])))
 print(len(glob.glob(I+'*')),sum(map(os.path.getsize,glob.glob(I+'*')))//1024,'KB')

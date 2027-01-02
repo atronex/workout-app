@@ -1,7 +1,7 @@
 /* Reine Rechenlogik ohne Oberfläche. Läuft im Browser und in Node (Tests),
    und lässt sich später unverändert in eine native App übernehmen. */
 (function (root) {
-  const DAY = 864e5;
+  const DAY = 864e5, tr = root.tr || (x => x);
 
   // ---------- Hilfen ----------
   const roundTo = (x, step) => Math.round(Math.round(x / step) * step * 1000) / 1000;
@@ -35,13 +35,13 @@
     const fill = (w, r) => Array.from({ length: n }, (_, i) => ({ w, r: typeof r === 'function' ? r(i) : r }));
     const kg = x => String(x).replace('.', ',') + ' kg';
     if (!hist.length) {
-      return { sets: fill(ex.equip === 'bw' ? 0 : null, scheme.min), move: 'new', why: 'Starte mit einem Gewicht, das du sauber schaffst.' };
+      return { sets: fill(ex.equip === 'bw' ? 0 : null, scheme.min), move: 'new', why: tr('Starte mit einem Gewicht, das du sauber schaffst.') };
     }
     const last = hist[0].sets, W = mainWeight(last), at = last.filter(s => (s.w || 0) >= W);
     const reps = at.map(s => s.r);
 
     if (ex.rule === 'hold') {
-      return { sets: Array.from({ length: n }, (_, i) => { const s = last[Math.min(i, last.length - 1)]; return { w: s.w || 0, r: s.r }; }), move: 'hold', why: 'Wie letztes Mal' };
+      return { sets: Array.from({ length: n }, (_, i) => { const s = last[Math.min(i, last.length - 1)]; return { w: s.w || 0, r: s.r }; }), move: 'hold', why: tr('Wie letztes Mal') };
     }
 
     const goal = ex.rule === 'linear' ? scheme.min : scheme.max;
@@ -49,16 +49,16 @@
     const enough = at.length >= n && reps.slice(0, n).every(r => r >= goal);
     if (enough) {
       if (ex.equip === 'bw' && W === 0) {
-        return { sets: fill(0, i => (reps[i] || goal) + 1), move: 'up', why: 'Heute eine Wiederholung mehr' };
+        return { sets: fill(0, i => (reps[i] || goal) + 1), move: 'up', why: tr('Heute eine Wiederholung mehr') };
       }
-      return { sets: fill(roundTo(W + step, 0.25), scheme.min), move: 'up', why: `Geschafft! Heute ${kg(step)} mehr` };
+      return { sets: fill(roundTo(W + step, 0.25), scheme.min), move: 'up', why: `${tr('Geschafft! Heute')} ${kg(step)} ${tr('mehr')}` };
     }
 
     // Zweimal hintereinander mit demselben Gewicht unter der Untergrenze → 10 % leichter
     const failed = h => h && mainWeight(h.sets) === W && h.sets.filter(s => (s.w || 0) >= W && s.r < scheme.min).length * 2 >= Math.min(n, h.sets.length);
     if (W > 0 && failed(hist[0]) && failed(hist[1])) {
       const lighter = Math.min(W - step, roundTo(W * 0.9, step));
-      if (lighter > 0) return { sets: fill(lighter, scheme.min), move: 'down', why: 'Zweimal zu schwer, heute 10 % leichter' };
+      if (lighter > 0) return { sets: fill(lighter, scheme.min), move: 'down', why: tr('Zweimal zu schwer, heute 10 % leichter') };
     }
 
     let bumped = false;
@@ -68,9 +68,9 @@
       return Math.min(r, Math.max(goal, scheme.min));
     });
     const why = reps.some(r => r < scheme.min)
-      ? `Gleiches Gewicht, Ziel ${scheme.min} Wiederholungen`
-      : at.length < n ? `Heute alle ${n} Sätze mit ${kg(W)}`
-      : 'Heute eine Wiederholung mehr';
+      ? `${tr('Gleiches Gewicht, Ziel')} ${scheme.min} ${tr('Wiederholungen')}`
+      : at.length < n ? `${tr('Heute alle')} ${n} ${tr('Sätze mit')} ${kg(W)}`
+      : tr('Heute eine Wiederholung mehr');
     return { sets, move: 'hold', why };
   }
 
@@ -82,15 +82,15 @@
     while (p.length < n) p.push({ ...p[p.length - 1] });
     const reps = sets => sets.filter(s => (s.w || 0) === top(sets)).map(s => s.r), R = reps(last);
     const set = (w, f) => p.map(s => s.w === W ? { w, r: f(s.r) } : { w: Math.min(s.w, w), r: s.r });
-    if (R.every(r => r >= goal)) return { sets: set(roundTo(W + step, 0.25), () => scheme.min), move: 'up', why: `Geschafft! Heute ${kg(step)} mehr im schwersten Satz` };
+    if (R.every(r => r >= goal)) return { sets: set(roundTo(W + step, 0.25), () => scheme.min), move: 'up', why: `${tr('Geschafft! Heute')} ${kg(step)} ${tr('mehr im schwersten Satz')}` };
     const low = h => h && top(h.sets) === W && reps(h.sets).every(r => r < scheme.min);
     if (low(hist[0]) && low(hist[1])) {
       const l = Math.min(W - step, roundTo(W * 0.9, step));
-      if (l > 0) return { sets: set(l, () => scheme.min), move: 'down', why: 'Zweimal zu schwer, heute 10 % leichter' };
+      if (l > 0) return { sets: set(l, () => scheme.min), move: 'down', why: tr('Zweimal zu schwer, heute 10 % leichter') };
     }
-    if (R.some(r => r < scheme.min)) return { sets: set(W, r => Math.max(r, scheme.min)), move: 'hold', why: `Gleiches Gewicht, Ziel ${scheme.min} Wiederholungen im schwersten Satz` };
+    if (R.some(r => r < scheme.min)) return { sets: set(W, r => Math.max(r, scheme.min)), move: 'hold', why: `${tr('Gleiches Gewicht, Ziel')} ${scheme.min} ${tr('Wiederholungen im schwersten Satz')}` };
     let up = false;
-    return { sets: set(W, r => (!up && r < goal ? (up = true, r + 1) : r)), move: 'hold', why: 'Heute 1 Wdh. mehr im schwersten Satz' };
+    return { sets: set(W, r => (!up && r < goal ? (up = true, r + 1) : r)), move: 'hold', why: tr('Heute 1 Wdh. mehr im schwersten Satz') };
   }
 
   // ---------- Plan aus wiederkehrenden Trainings ableiten ----------
@@ -264,7 +264,7 @@
   function buildCardio(rows, cols, unit) {
     const get = (r, k) => cols[k] >= 0 ? (r[cols[k]] ?? '').trim() : '', parse = dateParser(rows.map(r => get(r, 'date'))), out = []; let skipped = 0;
     for (const r of rows) {
-      const ts = parse(get(r, 'date')), sec = num(get(r, 'sec')) || 0, d = num(get(r, 'dist')) || 0, name = get(r, 'title') || 'Ausdauer';
+      const ts = parse(get(r, 'date')), sec = num(get(r, 'sec')) || 0, d = num(get(r, 'dist')) || 0, name = get(r, 'title') || tr('Ausdauer');
       if (ts == null || !(sec || d)) { skipped++; continue; }
       out.push({ id: 'c' + hash(ts + '|' + name + '|' + sec), start: ts, end: ts + (sec || 60) * 1000, day: !get(r, 'date').includes(':'), name, src: 'csv', items: [], cardio: { km: Math.round(d * (unit === 'mi' ? 1.609344 : 1) * 1000) / 1000, sec: Math.round(sec), kcal: Math.round(num(get(r, 'kcal')) || 0) } });
     }

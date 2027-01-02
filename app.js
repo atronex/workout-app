@@ -1,3 +1,4 @@
+'use strict'; // wichtig: sonst überschreiben Funktionen wie open() die des Browsers (window.open)
 /* Oberfläche. Jeder Bereich ist eine Funktion, die HTML liefert;
    Klicks laufen über data-a (Aktion), Eingaben über data-c (Änderung). */
 {

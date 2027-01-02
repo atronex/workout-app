@@ -35,13 +35,13 @@
     const fill = (w, r) => Array.from({ length: n }, (_, i) => ({ w, r: typeof r === 'function' ? r(i) : r }));
     const kg = x => String(x).replace('.', ',') + ' kg';
     if (!hist.length) {
-      return { sets: fill(ex.equip === 'bw' ? 0 : null, scheme.min), move: 'new', why: 'Noch keine Werte. Starte mit einem Gewicht, das du sauber schaffst.' };
+      return { sets: fill(ex.equip === 'bw' ? 0 : null, scheme.min), move: 'new', why: 'Starte mit einem Gewicht, das du sauber schaffst.' };
     }
     const last = hist[0].sets, W = mainWeight(last), at = last.filter(s => (s.w || 0) >= W);
-    const reps = at.map(s => s.r), list = last.map(s => s.r).join('/');
+    const reps = at.map(s => s.r);
 
     if (ex.rule === 'hold') {
-      return { sets: Array.from({ length: n }, (_, i) => { const s = last[Math.min(i, last.length - 1)]; return { w: s.w || 0, r: s.r }; }), move: 'hold', why: 'Werte vom letzten Mal, ohne automatische Steigerung.' };
+      return { sets: Array.from({ length: n }, (_, i) => { const s = last[Math.min(i, last.length - 1)]; return { w: s.w || 0, r: s.r }; }), move: 'hold', why: 'Wie letztes Mal' };
     }
 
     const goal = ex.rule === 'linear' ? scheme.min : scheme.max;
@@ -49,16 +49,16 @@
     const enough = at.length >= n && reps.slice(0, n).every(r => r >= goal);
     if (enough) {
       if (ex.equip === 'bw' && W === 0) {
-        return { sets: fill(0, i => (reps[i] || goal) + 1), move: 'up', why: `Letztes Mal ${list}, Obergrenze erreicht. Eine Wiederholung mehr oder Zusatzgewicht.` };
+        return { sets: fill(0, i => (reps[i] || goal) + 1), move: 'up', why: 'Heute eine Wiederholung mehr' };
       }
-      return { sets: fill(roundTo(W + step, 0.25), scheme.min), move: 'up', why: `Letztes Mal ${list} mit ${kg(W)} geschafft. Heute ${kg(step)} mehr.` };
+      return { sets: fill(roundTo(W + step, 0.25), scheme.min), move: 'up', why: `Geschafft! Heute ${kg(step)} mehr` };
     }
 
     // Zweimal hintereinander mit demselben Gewicht unter der Untergrenze → 10 % leichter
     const failed = h => h && mainWeight(h.sets) === W && h.sets.filter(s => (s.w || 0) >= W && s.r < scheme.min).length * 2 >= Math.min(n, h.sets.length);
     if (W > 0 && failed(hist[0]) && failed(hist[1])) {
       const lighter = Math.min(W - step, roundTo(W * 0.9, step));
-      if (lighter > 0) return { sets: fill(lighter, scheme.min), move: 'down', why: `Zweimal unter ${scheme.min} Wiederholungen mit ${kg(W)}. Heute 10 % leichter neu aufbauen.` };
+      if (lighter > 0) return { sets: fill(lighter, scheme.min), move: 'down', why: 'Zweimal zu schwer, heute 10 % leichter' };
     }
 
     let bumped = false;
@@ -68,9 +68,9 @@
       return Math.min(r, Math.max(goal, scheme.min));
     });
     const why = reps.some(r => r < scheme.min)
-      ? `Letztes Mal ${list}. Gewicht halten, bis überall ${scheme.min} stehen.`
-      : at.length < n ? `Letztes Mal nur ${at.length} von ${n} Sätzen mit ${kg(W)}. Gewicht halten.`
-      : `Letztes Mal ${list}. Heute eine Wiederholung mehr, ab ${n}×${goal} steigt das Gewicht.`;
+      ? `Gleiches Gewicht, Ziel ${scheme.min} Wiederholungen`
+      : at.length < n ? `Heute alle ${n} Sätze mit ${kg(W)}`
+      : 'Heute eine Wiederholung mehr';
     return { sets, move: 'hold', why };
   }
 
@@ -80,17 +80,17 @@
     const n = scheme.sets, step = ex.step || 2.5, top = s => Math.max(...s.map(x => x.w || 0)), last = hist[0].sets, W = top(last);
     let p = last.slice(-n).map(s => ({ w: s.w || 0, r: s.r }));
     while (p.length < n) p.push({ ...p[p.length - 1] });
-    const reps = sets => sets.filter(s => (s.w || 0) === top(sets)).map(s => s.r), R = reps(last), txt = `${kg(W)} × ${R.join('/')}`;
+    const reps = sets => sets.filter(s => (s.w || 0) === top(sets)).map(s => s.r), R = reps(last);
     const set = (w, f) => p.map(s => s.w === W ? { w, r: f(s.r) } : { w: Math.min(s.w, w), r: s.r });
-    if (R.every(r => r >= goal)) return { sets: set(roundTo(W + step, 0.25), () => scheme.min), move: 'up', why: `Topsatz letztes Mal ${txt} geschafft. Heute ${kg(step)} mehr.` };
+    if (R.every(r => r >= goal)) return { sets: set(roundTo(W + step, 0.25), () => scheme.min), move: 'up', why: `Geschafft! Heute ${kg(step)} mehr im schwersten Satz` };
     const low = h => h && top(h.sets) === W && reps(h.sets).every(r => r < scheme.min);
     if (low(hist[0]) && low(hist[1])) {
       const l = Math.min(W - step, roundTo(W * 0.9, step));
-      if (l > 0) return { sets: set(l, () => scheme.min), move: 'down', why: `Topsatz zweimal unter ${scheme.min} Wiederholungen mit ${kg(W)}. Heute 10 % leichter neu aufbauen.` };
+      if (l > 0) return { sets: set(l, () => scheme.min), move: 'down', why: 'Zweimal zu schwer, heute 10 % leichter' };
     }
-    if (R.some(r => r < scheme.min)) return { sets: set(W, r => Math.max(r, scheme.min)), move: 'hold', why: `Topsatz letztes Mal ${txt}. Gewicht halten, bis ${scheme.min} Wiederholungen stehen.` };
+    if (R.some(r => r < scheme.min)) return { sets: set(W, r => Math.max(r, scheme.min)), move: 'hold', why: `Gleiches Gewicht, Ziel ${scheme.min} Wiederholungen im schwersten Satz` };
     let up = false;
-    return { sets: set(W, r => (!up && r < goal ? (up = true, r + 1) : r)), move: 'hold', why: `Topsatz letztes Mal ${txt}. Heute eine Wiederholung mehr, ab ${goal} steigt das Gewicht.` };
+    return { sets: set(W, r => (!up && r < goal ? (up = true, r + 1) : r)), move: 'hold', why: 'Heute 1 Wdh. mehr im schwersten Satz' };
   }
 
   // ---------- Plan aus wiederkehrenden Trainings ableiten ----------

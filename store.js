@@ -167,12 +167,13 @@ const Store = (() => {
     detach() { stop(); S = blank(); local(); },                                            // Abmelden: Gerät leeren
     unlink() { stop(); Object.assign(S, { account: null, synced: false, base: {}, u: {} }); local(); }, // Konto gelöscht: Daten bleiben lokal
     pause() { gen++; clearTimeout(timer); const c = col; col = null; return () => { col = c; S.base = {}; sync(true); }; },
+    last: () => lastOk ? new Date(lastOk).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }) : '–',
     sync: () => sync(true), why: () => status === 'error' ? why : '',
     // Was nach dem letzten Abgleich im Konto liegt: Anzahl der Trainings
     remote: () => Object.entries(S.base).reduce((n, [k, b]) => n + (k.startsWith('m-') ? Object.keys(b).length : 0), 0),
     replace(j) { const { base, u, synced, account } = S; S = { ...blank(), ...j, base, u, synced, account }; save(); },
-    status: () => status === 'cloud' ? (S.account ? `Abgeglichen um ${new Date(lastOk).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : 'Gespeichert auf diesem Gerät und privat in deinem Claude-Konto.')
-      : status === 'error' ? 'Auf diesem Gerät gespeichert. Der Abgleich klappt gerade nicht und wird wiederholt.'
-      : localOk ? 'Nur in diesem Browser gespeichert. Sichere regelmäßig ein Backup.' : 'Dieser Browser speichert nichts dauerhaft. Sichere vor dem Schließen ein Backup.'
+    status: () => status === 'cloud' ? (S.account ? 'Abgeglichen' : 'Gespeichert, auch in deinem Claude-Konto.')
+      : status === 'error' ? 'Nur auf diesem Gerät gespeichert. Der Abgleich wird wiederholt.'
+      : localOk ? 'Nur in diesem Browser gespeichert. Sichere ab und zu ein Backup.' : 'Dieser Browser speichert nichts. Sichere vor dem Schließen ein Backup.'
   };
 })();

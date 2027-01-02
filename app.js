@@ -100,19 +100,19 @@ const head = t => `<header class="top in"><h1>${t}</h1>${corner()}</header>`;
 function vHome() {
   const p = plan(), d = nextDay(), log = done(), demo = S.sessions.some(s => s.demo);
   if (!p) return `<section class="field"><header class="top in"><h1>Womit willst du trainieren?</h1>${corner()}</header>
-    <div class="in">${gear(LIB.get('bench'), 102.5).replace(/<p class="load.*$/, '')}<p style="padding-block:10px 22px">Nimm eine Vorlage als Ausgangspunkt. Jede Übung, Satzzahl und Pause kannst du danach ändern.</p></div></section>
+    <div class="in">${gear(LIB.get('bench'), 102.5).replace(/<p class="load.*$/, '')}<p style="padding-block:10px 22px">Wähle einen Plan. Du kannst später alles ändern.</p></div></section>
     <div class="in"><div class="list" style="border:0">${TEMPLATES.map((t, i) => `<button class="li" data-a="tpl" data-i="${i}"><span class="grow"><b>${t.name}</b><small>${t.info}</small></span>${ic2('right')}</button>`).join('')}
-    <button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Eigener Plan</b><small>Leer beginnen und alles selbst zusammenstellen</small></span>${ic2('right')}</button></div>
+    <button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Eigener Plan</b><small>Selbst zusammenstellen</small></span>${ic2('right')}</button></div>
     <div class="sec row wrap"><button class="btn" data-a="data">Caliber oder Hevy importieren</button><button class="btn" data-a="demo">Mit Beispieldaten ausprobieren</button></div></div>`;
   const items = d ? d.items.filter(i => exById(i.ex)).map(i => ({ i, e: exById(i.ex), g: L.suggest(eff(exById(i.ex)), i, L.historyOf(S.sessions, i.ex)) })) : [];
   const first = items[0], topW = g => Math.max(0, ...g.sets.map(s => s.w || 0)) || null;
-  return `<section class="field"><header class="top in"><div><h1>${d ? esc(d.name) : esc(p.name)}</h1><p class="s" style="margin-top:6px">${d ? `Als Nächstes in „${esc(p.name)}“` : 'Dieser Plan hat noch keine Tage.'}</p></div>${corner()}</header>
+  return `<section class="field"><header class="top in"><div><h1>${d ? esc(d.name) : esc(p.name)}</h1><p class="s" style="margin-top:6px">${d ? esc(p.name) : 'Noch keine Tage'}</p></div>${corner()}</header>
     <div class="in">${first ? gear(first.e, topW(first.g)).replace(/<p class="load.*$/, '') : ''}
-    ${d ? `<ul class="todo num">${items.map(({ i, e, g }) => `<li><span>${esc(e.name)}</span><span class="${g.move === 'up' ? 'up' : ''}">${schemeTxt(i)}${topW(g) ? `, ${kg(topW(g))}` : ''}${g.move === 'up' ? ' ↑' : ''}</span></li>`).join('') || '<li><span>Noch keine Übungen an diesem Tag.</span></li>'}</ul>
+    ${d ? `<ul class="todo num">${items.map(({ i, e, g }) => `<li><span>${esc(e.name)}</span><span class="${g.move === 'up' ? 'up' : ''}">${schemeTxt(i)}${topW(g) ? `, ${kg(topW(g))}` : ''}${g.move === 'up' ? ' ↑' : ''}</span></li>`).join('') || '<li><span>Noch keine Übungen</span></li>'}</ul>
     <button class="save" data-a="start" data-id="${d.id}">Training starten</button>` : `<button class="save" data-a="editPlan" data-id="${p.id}">Plan bearbeiten</button>`}</div></section>
-  <div class="in">${demo ? `<p class="note" style="margin-top:16px">Du siehst Beispieldaten. <button class="lnk" data-a="demoOff">Beispieldaten entfernen</button></p>` : ''}
+  <div class="in">${demo ? `<p class="note" style="margin-top:16px">Das sind Beispieldaten. <button class="lnk" data-a="demoOff">Beispieldaten entfernen</button></p>` : ''}
   <section class="sec"><h2>Anderer Tag</h2><div class="chips">${p.days.map(x => `<button class="chip" data-a="day" data-id="${x.id}" aria-pressed="${x === d}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="start" data-id="">Freies Training</button></div></section>
-  <section class="sec"><h2>Letzte Trainings</h2>${log.length ? `<div class="list">${log.slice(0, ui.allLog ? 400 : 8).map(s => `<button class="li" data-a="sess" data-id="${esc(s.id)}"><span class="grow"><b>${esc(s.name)}</b><small>${dfmt(s.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</small></span><small class="num">${s.cardio ? cardioTxt(s.cardio) : pl(s.items.reduce((a, i) => a + L.working(i.sets).length, 0), 'Satz', 'Sätze')}</small></button>`).join('')}</div>${log.length > 8 && !ui.allLog ? `<button class="lnk" data-a="allLog">Alle ${log.length} anzeigen</button>` : ''}` : '<p class="s">Nach dem ersten Training erscheint es hier.</p>'}</section><div class="end"></div></div>`;
+  <section class="sec"><h2>Letzte Trainings</h2>${log.length ? `<div class="list">${log.slice(0, ui.allLog ? 400 : 5).map(s => `<button class="li" data-a="sess" data-id="${esc(s.id)}"><span class="grow"><b>${esc(s.name)}</b><small>${dfmt(s.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</small></span><small class="num">${s.cardio ? cardioTxt(s.cardio) : pl(s.items.reduce((a, i) => a + L.working(i.sets).length, 0), 'Satz', 'Sätze')}</small></button>`).join('')}</div>${log.length > 5 && !ui.allLog ? `<button class="lnk" data-a="allLog">Alle ${log.length} anzeigen</button>` : ''}` : '<p class="s">Noch keine Trainings</p>'}</section><div class="end"></div></div>`;
 }
 const cardioTxt = c => [c.km && `${nf1.format(c.km)} km`, c.sec && (c.sec < 3600 ? `${Math.round(c.sec / 60)} min` : `${Math.floor(c.sec / 3600)} h ${Math.round(c.sec % 3600 / 60)} min`)].filter(Boolean).join(', ');
 const ic2 = k => `<span class="ico" style="width:24px">${ic(k)}</span>`;
@@ -151,18 +151,19 @@ function exRows(cb) {
   const match = e => (q ? true : !ui.mus || e.muscle === ui.mus) && (!q || L.norm(e.name + ' ' + EQUIP[e.equip] + ' ' + (e.en || []).join(' ')).includes(q));
   const hit = e => match(e) && (q || ui.all || CORE.has(e.id) || mine.has(e.id) || !LIB.has(e.id));
   const all = allEx(), more = q || ui.all ? 0 : all.filter(e => match(e) && !hit(e)).length, rows = [], seen = new Set();
-  const row = (e, sub) => { seen.add(e.id); rows.push(`<button class="li ${sub ? 'sub' : ''}" data-a="${cb}" data-id="${esc(e.id)}">${thumb(e)}<span class="grow"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${EQUIP[e.equip]}${sub ? `, Variante von ${esc(exName(e.base))}` : ''}</small></span></button>`); };
+  const row = (e, sub) => { seen.add(e.id); rows.push(`<button class="li ${sub ? 'sub' : ''}" data-a="${cb}" data-id="${esc(e.id)}">${thumb(e)}<span class="grow"><b>${esc(e.name)}</b><small>${esc(e.muscle)}, ${eqShort(e)}</small></span></button>`); };
   all.filter(e => !e.base || !exById(e.base)).sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach(e => { const h = hit(e); if (h) row(e); all.filter(v => v.base === e.id && hit(v)).forEach(v => row(v, h)); });
-  return (rows.join('') || '<p class="s" style="padding-block:16px">Keine Übung gefunden.</p>') + (ui.q.trim() ? `<button class="li" data-a="newEx" data-name="${esc(ui.q.trim())}" data-cb="${cb}"><span class="grow"><b>„${esc(ui.q.trim())}“ neu anlegen</b></span></button>` : '') + (more ? `<button class="li" data-a="allEx" data-cb="${cb}"><span class="grow"><b>${more} weitere anzeigen</b><small>Seltenere Übungen${ui.mus ? ` für ${esc(ui.mus)}` : ''}</small></span></button>` : '');
+  return (rows.join('') || '<p class="s" style="padding-block:16px">Keine Übung gefunden.</p>') + (ui.q.trim() ? `<button class="li" data-a="newEx" data-name="${esc(ui.q.trim())}" data-cb="${cb}"><span class="grow"><b>„${esc(ui.q.trim())}“ neu anlegen</b></span></button>` : '') + (more ? `<button class="li" data-a="allEx" data-cb="${cb}"><span class="grow"><b>${more} weitere anzeigen</b></span></button>` : '');
 }
+const eqShort = e => ({ mc: 'Steckgewicht', pl: 'Scheiben' })[e.equip] || EQUIP[e.equip];
 const exFilter = cb => `<input id="q" data-c="q" data-cb="${cb}" type="search" value="${esc(ui.q)}" placeholder="Übung suchen" aria-label="Übung suchen" autocomplete="off">${bodyPick(cb)}<div class="chips" style="padding-block:10px">${['', ...MUSCLES].map(m => `<button class="chip" data-a="mus" data-m="${m}" data-cb="${cb}" aria-pressed="${ui.mus === m}">${m || 'Alle'}</button>`).join('')}</div><div class="list" id="exlist">${exRows(cb)}</div>`;
-const vEx = () => `${head('Übungen')}<div class="in"><button class="btn main wide" style="margin-bottom:12px" data-a="newEx" data-name="">Neue Übung anlegen</button>${exFilter('exInfo')}<div class="end"></div></div>`;
+const vEx = () => `${head('Übungen')}<div class="in"><button class="btn main wide" style="margin-bottom:12px" data-a="newEx" data-name="">Neue Übung</button>${exFilter('exInfo')}<div class="end"></div></div>`;
 
 // ---------- Pläne ----------
 function vPlans() {
   const p = S.plans.find(x => x.id === ui.editPlan);
-  if (!p) return `${head('Pläne')}<div class="in">${S.plans.length ? `<div class="list">${S.plans.map(x => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><small>${esc(x.days.map(d => d.name).join(', ') || 'Noch keine Tage')}</small></span>${x === plan() ? '<small>Aktiv</small>' : `<button class="btn" data-a="usePlan" data-id="${x.id}">Aktivieren</button>`}<button class="btn" data-a="editPlan" data-id="${x.id}">Bearbeiten</button></div>`).join('')}</div>` : ''}
-    <section class="sec"><h2>Neuer Plan</h2><div class="list">${L.derivePlan(S.sessions, exById).length > 1 ? '<button class="li" data-a="fromLog"><span class="grow"><b>Aus meinen letzten Trainings</b><small>Übernimmt wiederkehrende Tage mit Übungen und Sätzen</small></span></button>' : ''}${TEMPLATES.map((t, i) => `<button class="li" data-a="tpl" data-i="${i}"><span class="grow"><b>${t.name}</b><small>${t.info}</small></span></button>`).join('')}<button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Leerer Plan</b></span></button></div></section></div>`;
+  if (!p) return `${head('Pläne')}<div class="in">${S.plans.length ? `<div class="list">${S.plans.map(x => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><small>${pl(x.days.length, 'Tag', 'Tage')}</small></span>${x === plan() ? '<small>Aktiv</small>' : `<button class="btn" data-a="usePlan" data-id="${x.id}">Aktivieren</button>`}<button class="btn" data-a="editPlan" data-id="${x.id}">Bearbeiten</button></div>`).join('')}</div>` : ''}
+    <section class="sec"><h2>Neuer Plan</h2><div class="list">${L.derivePlan(S.sessions, exById).length > 1 ? '<button class="li" data-a="fromLog"><span class="grow"><b>Aus meinen letzten Trainings</b></span></button>' : ''}${TEMPLATES.map((t, i) => `<button class="li" data-a="tpl" data-i="${i}"><span class="grow"><b>${t.name}</b><small>${t.info}</small></span></button>`).join('')}<button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Leerer Plan</b></span></button></div></section></div>`;
   return `<header class="top in"><h1>Plan bearbeiten</h1><button class="btn main" data-a="editPlan" data-id="">Fertig</button></header><div class="in"><label>Name des Plans<input id="pn" data-c="pname" value="${esc(p.name)}"></label>
   ${p.days.map((d, di) => `<section class="sec"><div class="row"><input id="dn${di}" aria-label="Name des Tages" data-c="dname" data-d="${di}" value="${esc(d.name)}" style="font-weight:700;font-size:18px">${ib('up', 'dayUp', 'Tag nach oben', `data-d="${di}"`)}${ib('x', 'dayDel', 'Tag löschen', `data-d="${di}"`)}</div>
     ${d.items.map((it, i) => `<div class="pi"><div class="row">${exById(it.ex) ? thumb(exById(it.ex)) : ''}<b class="grow">${esc(exName(it.ex))}</b>${ib('swap', 'pSwap', 'Übung ersetzen', `data-d="${di}" data-i="${i}"`)}${ib('up', 'pUp', 'Nach oben', `data-d="${di}" data-i="${i}"`)}${ib('x', 'pDel', 'Übung entfernen', `data-d="${di}" data-i="${i}"`)}</div>
@@ -181,7 +182,7 @@ function progEx() {
 let series = [];
 function vProg() {
   const id = progEx();
-  if (!id) return `${head('Fortschritt')}<div class="in"><p>Sobald du trainiert oder alte Daten importiert hast, siehst du hier deine Entwicklung je Übung und die Sätze pro Muskel.</p><div class="row wrap" style="padding-top:16px"><button class="btn main" data-a="data">Daten importieren</button><button class="btn" data-a="demo">Beispieldaten laden</button></div></div>`;
+  if (!id) return `${head('Fortschritt')}<div class="in"><p>Nach deinem ersten Training siehst du hier deinen Fortschritt.</p><div class="row wrap" style="padding-top:16px"><button class="btn main" data-a="data">Daten importieren</button><button class="btn" data-a="demo">Beispieldaten laden</button></div></div>`;
   const ex = exById(id), noW = ex.assist || ex.equip === 'bw' && !L.historyOf(S.sessions, id).some(h => h.sets.some(s => s.w)), met = noW ? 'reps' : ui.metric, unit = met === 'reps' ? 'Wdh.' : unitTxt(ex, modeOf(ex));
   const fam = familyOf(id).filter(e => e.id === id || L.historyOf(S.sessions, e.id).length), from = ui.range ? Date.now() - ui.range * L.DAY : 0;
   series = (ui.cmp && fam.length > 1 ? fam : [ex]).slice(0, 3).map((e, i) => ({ e, c: `var(--s${i + 1})`, pts: L.trend(S.sessions, e.id, met).filter(p => p.ts >= from) }));
@@ -194,9 +195,9 @@ function vProg() {
    <div class="plot" data-unit="${unit}"><svg id="plot" role="img" aria-label="Verlauf ${esc(METRIC[met])}"></svg></div><p class="tip num" id="tip"></p>
    ${series.length > 1 ? `<p class="leg">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.e.name)}</span>`).join('')}</p>` : ''}
    <div class="best num" style="margin-top:12px">${[[ex.assist ? 'Meiste Hilfe' : 'Schwerster Satz', b.w && b.w.w ? kg(b.w.w) : '–', b.w && b.w.w ? `× ${b.w.r}, ${dfmt(b.w.ts, day)}` : ''], ['Bestes 1RM', b.e && !noW ? kg(r1(b.e.e)) : '–', b.e && !noW ? `${fmt(b.e.w)} × ${b.e.r}, ${dfmt(b.e.ts, day)}` : ''], ['Meiste Wdh.', b.r ? b.r.r : '–', b.r ? `${b.r.w ? kg(b.r.w) + ', ' : ''}${dfmt(b.r.ts, day)}` : '']].map(([t, v, s]) => `<div><small>${t}</small><b>${v}</b><small>${s}</small></div>`).join('')}</div>
-   <details><summary>Alle Einheiten als Tabelle</summary><table class="tb"><tr><th>Datum</th><th>Sätze</th></tr>${hist.slice(0, 200).map(h => `<tr><td>${dfmt(h.ts, day)}</td><td>${h.sets.map(s => `${fmt(s.w)}×${s.r}`).join(', ')}</td></tr>`).join('')}</table></details>
-   <p class="s"><b>1RM</b> ist das Gewicht, das du voraussichtlich genau einmal schaffst. Die App berechnet es selbst aus Gewicht und Wiederholungen jedes Satzes (Epley-Formel), auch bei neuen Übungen ohne Import. Sätze über 15 Wiederholungen zählen dafür nicht.</p>
-   <section class="sec"><h2>Sätze pro Muskel diese Woche</h2><p class="s" style="margin:-4px 0 8px">Der Strich zeigt den Wochenschnitt der vier Wochen davor. Hilfsmuskeln zählen halb.</p>${ms.map(m => `<div class="bar num" title="${m}: ${fmt(week[m] || 0)} Sätze, Schnitt ${fmt(Math.round((prev[m] || 0) / 4 * 10) / 10)}"><span>${m}</span><div><i style="width:${(week[m] || 0) / mx * 100}%"></i>${prev[m] ? `<u style="left:${prev[m] / 4 / mx * 100}%"></u>` : ''}</div><span>${fmt(week[m] || 0)}</span></div>`).join('')}</section><div class="end"></div></div>`;
+   <details><summary>Alle Werte</summary><table class="tb"><tr><th>Datum</th><th>Sätze</th></tr>${hist.slice(0, 200).map(h => `<tr><td>${dfmt(h.ts, day)}</td><td>${h.sets.map(s => `${fmt(s.w)}×${s.r}`).join(', ')}</td></tr>`).join('')}</table></details>
+   ${noW ? '' : '<details><summary>Was ist das 1RM?</summary><p class="s" style="padding-bottom:12px">Das Gewicht, das du voraussichtlich genau einmal schaffst. Die App schätzt es aus deinen Sätzen mit höchstens 15 Wiederholungen.</p></details>'}
+   <section class="sec"><h2>Sätze pro Muskel diese Woche</h2><p class="s" style="margin:-4px 0 8px">Strich: Schnitt der letzten 4 Wochen</p>${ms.map(m => `<div class="bar num" title="${m}: ${fmt(week[m] || 0)} Sätze, Schnitt ${fmt(Math.round((prev[m] || 0) / 4 * 10) / 10)}"><span>${m}</span><div><i style="width:${(week[m] || 0) / mx * 100}%"></i>${prev[m] ? `<u style="left:${prev[m] / 4 / mx * 100}%"></u>` : ''}</div><span>${fmt(week[m] || 0)}</span></div>`).join('')}</section><div class="end"></div></div>`;
 }
 function drawPlot(hover) {
   const el = $('#plot'); if (!el) return;
@@ -215,7 +216,7 @@ function drawPlot(hover) {
   const mark = hover || (series.length === 1 && { s: series[0], p: series[0].pts.at(-1) });
   if (hover) o += `<path d="M${X(hover.p.ts)} ${gt}V${H - gb}" stroke="var(--mute)"/><circle cx="${X(hover.p.ts)}" cy="${Y(hover.p.v)}" r="6" fill="${hover.s.c}" stroke="var(--bg)" stroke-width="2"/>`;
   el.innerHTML = o;
-  tip.textContent = mark ? `${dfmt(mark.p.ts, { day: 'numeric', month: 'short', year: 'numeric' })}: ${fmt(r1(mark.p.v))} ${unit}${series.length > 1 ? `, ${mark.s.e.name}` : ''}` : 'Tippe auf die Linie, um einzelne Werte zu sehen.';
+  tip.textContent = mark ? `${dfmt(mark.p.ts, { day: 'numeric', month: 'short', year: 'numeric' })}: ${fmt(r1(mark.p.v))} ${unit}${series.length > 1 ? `, ${mark.s.e.name}` : ''}` : 'Tippe auf eine Linie';
   el.onpointermove = el.onpointerdown = e => { const b = el.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, bd = 1e9;
     for (const s of series) for (const p of s.pts) { const d = Math.abs(X(p.ts) - x) + Math.abs(Y(p.v) - y) * .15; if (d < bd) { bd = d; best = { s, p }; } } if (best) drawPlot(best); };
   el.onpointerleave = () => drawPlot();
@@ -225,22 +226,22 @@ const rs = new ResizeObserver(() => drawPlot());
 // ---------- Profil und Einstellungen ----------
 const REST = [45, 60, 75, 90, 120, 150, 180, 240];
 function vProfile() {
-  const u = Cloud.user(), st = Cloud.state();
-  const acc = u ? `<div class="acc"><span class="ava">${esc((u.displayName || u.email || '?')[0].toUpperCase())}</span><div class="grow"><b>${esc(u.displayName || u.email)}</b>${u.displayName ? `<small>${esc(u.email)}</small>` : ''}<small id="syn">${st === 'sync' ? 'Wird abgeglichen.' : Store.status()}</small></div></div><div class="row wrap"><button class="btn" data-a="syncNow">Jetzt abgleichen</button><button class="btn" data-a="logout">Abmelden</button></div>`
-    : Cloud.pending() ? `<p class="note">${st === 'offline' ? 'Gerade keine Verbindung zu deinem Konto. Du kannst normal trainieren, der Abgleich folgt.' : 'Dein Konto wird verbunden.'}</p>`
-    : Cloud.available() ? `<p>Mit einem Konto sind Pläne und Trainings auf jedem Gerät gleich, und nichts geht verloren.</p><div class="row wrap" style="padding-top:12px"><button class="btn main" data-a="login">Anmelden oder registrieren</button></div>`
+  const u = Cloud.user(), st = Cloud.state(), last = done()[0];
+  const acc = u ? `<div class="acc"><span class="ava">${esc((u.displayName || u.email || '?')[0].toUpperCase())}</span><div class="grow"><b>${esc(u.displayName || u.email)}</b><small id="syn">${st === 'sync' ? 'Wird abgeglichen' : Store.why() ? 'Noch nicht abgeglichen, wird wiederholt' : 'Abgeglichen'}</small></div><button class="btn" data-a="logout">Abmelden</button></div>`
+    : Cloud.pending() ? `<p class="note">${st === 'offline' ? 'Keine Verbindung. Du kannst normal trainieren.' : 'Dein Konto wird verbunden.'}</p>`
+    : Cloud.available() ? `<p style="padding-bottom:12px">Mit einem Konto hast du deine Trainings auf allen Geräten.</p><button class="btn main" data-a="login">Anmelden oder registrieren</button>`
     : `<p class="note">${Store.status()}</p>`;
+  // Technisches und Seltenes: eingeklappt, damit es im Alltag nicht stört
+  const more = `<details class="sec" ${ui.more ? 'open' : ''}><summary data-a="more">Details</summary><div class="stack">${u ? `<table class="tb num"><tr><th>Auf diesem Gerät</th><td>${pl(done().length, 'Training', 'Trainings')}</td></tr><tr><th>Im Konto</th><td>${pl(Store.remote(), 'Training', 'Trainings')}</td></tr>${last ? `<tr><th>Letztes Training</th><td>${dfmt(last.start, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td></tr>` : ''}<tr><th>Letzter Abgleich</th><td>${Store.last()}</td></tr><tr><th>Konto</th><td style="overflow-wrap:anywhere">${esc(u.email || '')}<br>${esc(u.uid.slice(0, 6))}</td></tr>${Store.why() ? `<tr><th>Fehler</th><td style="overflow-wrap:anywhere">${esc(Store.why())}</td></tr>` : ''}<tr><th>Version</th><td>${VERSION}</td></tr></table><div class="row wrap"><button class="btn" data-a="syncNow">Jetzt abgleichen</button><button class="btn bad" data-a="delAcc">Konto löschen</button></div>` : `<p class="s">Version ${VERSION}</p>`}</div></details>`;
   return `<header class="top in"><h1>Profil</h1><button class="btn main" data-a="profileEnd">Fertig</button></header><div class="in">
-    <section class="sec" style="padding-top:0"><h2>${u ? 'Konto' : 'Speicherung'}</h2>${acc}</section>
+    <section class="sec" style="padding-top:0"><h2>Konto</h2>${acc}</section>
     <section class="sec"><h2>Training</h2><div class="stack">
-      <div><b>Scheiben in meinem Gym</b><p class="s" style="padding-bottom:8px">Damit rechnet die App aus, was pro Seite drauf muss.</p><div class="row wrap" style="gap:8px">${[25, 20, 15, 10, 5, 2.5, 1.25].map(p => `<button class="chip num" data-a="disc" data-p="${p}" aria-pressed="${S.disc.includes(p)}"><i class="dot" style="background:${PL[p][0]}"></i>${fmt(p)}</button>`).join('')}</div></div>
-      <label>Geräte mit Scheiben eintragen<select id="set-side" data-c="set" data-k="sideDef">${opts({ auto: 'Je nach Übung', side: 'Immer pro Seite', total: 'Immer gesamt' }, S.sideDef)}</select></label>
-      <label>Pause für neu hinzugefügte Übungen<select id="set-rest" data-c="set" data-k="restDef">${opts(Object.fromEntries(REST.map(x => ['s' + x, mmss(x) + ' min'])), 's' + S.restDef)}</select></label>
-      <label class="row" style="color:var(--ink);font-size:16px"><input id="snd" data-c="sound" type="checkbox" ${S.sound ? 'checked' : ''} style="width:24px;min-height:24px;margin:0">Ton am Ende der Pause</label><p class="s" style="margin-top:-8px">Der Ton spielt nur, solange die App offen ist.</p></div></section>
-    ${u ? `<section class="sec"><h2>Abgleich prüfen</h2><p class="s">Auf diesem Gerät: ${pl(done().length, 'Training', 'Trainings')}${done().length ? `, das letzte vom ${new Date(Math.max(...done().map(s => s.start))).toLocaleString('de-AT', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}.<br>Im Konto: ${pl(Store.remote(), 'Training', 'Trainings')}.<br>Konto-Kennung: ${esc(u.uid.slice(0, 6))}${Store.why() ? `<br>Fehler: ${esc(Store.why())}` : ''}</p></section>` : ''}
-    <section class="sec"><h2>Daten</h2><p class="s" style="padding-bottom:10px">${pl(done().length, 'Training', 'Trainings')}, ${pl(S.plans.length, 'Plan', 'Pläne')}, ${pl(S.ex.length, 'eigene Übung', 'eigene Übungen')}.</p><div class="row wrap"><button class="btn" data-a="data">Import und Backup</button></div></section>
-    ${u ? '<section class="sec"><button class="btn bad" data-a="delAcc">Konto löschen</button></section>' : ''}
-    <p class="s" style="padding-top:24px">Version ${VERSION} (Jahr, Monat, Tag, Buchstabe ab dem zweiten Update des Tages)</p><div class="end"></div></div>`;
+      <div><label style="padding-bottom:6px">Scheiben in meinem Gym, kg</label><div class="row wrap" style="gap:8px">${[25, 20, 15, 10, 5, 2.5, 1.25].map(p => `<button class="chip num" data-a="disc" data-p="${p}" aria-pressed="${S.disc.includes(p)}"><i class="dot" style="background:${PL[p][0]}"></i>${fmt(p)}</button>`).join('')}</div></div>
+      <label>Gewicht bei Geräten mit Scheiben<select id="set-side" data-c="set" data-k="sideDef">${opts({ auto: 'Je nach Übung', side: 'Pro Seite', total: 'Gesamt' }, S.sideDef)}</select></label>
+      <label>Pause bei neuen Übungen<select id="set-rest" data-c="set" data-k="restDef">${opts(Object.fromEntries(REST.map(x => ['s' + x, mmss(x) + ' min'])), 's' + S.restDef)}</select></label>
+      <label class="row" style="color:var(--ink);font-size:16px"><input id="snd" data-c="sound" type="checkbox" ${S.sound ? 'checked' : ''} style="width:24px;min-height:24px;margin:0"><span class="grow">Ton nach der Pause (App offen)</span></label></div></section>
+    <section class="sec"><h2>Daten</h2><button class="btn" data-a="data">Import und Backup</button></section>
+    ${more}<div class="end"></div></div>`;
 }
 let authMode = 'in';
 function loginSheet(msg = '', mail = $('#a-mail')?.value || '') {
@@ -249,12 +250,12 @@ function loginSheet(msg = '', mail = $('#a-mail')?.value || '') {
     <form data-f="auth" class="stack"><label>E-Mail<input id="a-mail" name="email" type="email" autocomplete="username" required value="${esc(mail)}"></label><label>Passwort<input id="a-pw" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required></label>
     <p class="err" id="a-err" role="alert">${esc(msg)}</p><button class="btn main" id="a-go">${up ? 'Konto erstellen' : 'Anmelden'}</button></form>
     <div class="row wrap"><button class="lnk" data-a="authMode" data-m="${up ? 'in' : 'up'}">${up ? 'Ich habe schon ein Konto' : 'Neues Konto erstellen'}</button>${up ? '' : '<button class="lnk" data-a="resetPw">Passwort vergessen</button>'}</div>
-    ${up ? '<p class="s">Gespeichert werden deine E-Mail-Adresse und deine Trainingsdaten in Firebase, einem Dienst von Google. In der App siehst nur du sie, der Betreiber könnte sie technisch einsehen. Du kannst das Konto jederzeit im Profil löschen.</p>' : ''}</div>`);
+    ${up ? '<p class="s">E-Mail-Adresse und Trainings werden bei Google Firebase gespeichert. Auch der Betreiber der App könnte sie technisch einsehen. Löschen geht jederzeit im Profil.</p>' : ''}</div>`);
   Cloud.load().then(() => { const b = $('#a-g'); if (b) b.disabled = false; }, e => { const x = $('#a-err'); if (x) x.textContent = Cloud.message(e); });
 }
 async function auth(fn) {
   const err = $('#a-err'), btns = sheet.querySelectorAll('.btn'); if (err) err.textContent = ''; btns.forEach(b => { b.disabled = true; });
-  try { await fn(); close(); toast('Angemeldet. Deine Daten werden abgeglichen.'); } catch (e) { const x = $('#a-err'); if (x) x.textContent = Cloud.message(e); btns.forEach(b => { b.disabled = false; }); }
+  try { await fn(); close(); toast('Angemeldet'); } catch (e) { const x = $('#a-err'); if (x) x.textContent = Cloud.message(e); btns.forEach(b => { b.disabled = false; }); }
 }
 Cloud.onChange(data => { if (data) S = Store.get(); const a = document.activeElement; if (data || ui.tab === 'profile') { if (!data || !a?.matches?.('input,select,textarea') || sheet.contains(a)) render(true); } });
 
@@ -329,11 +330,10 @@ function exForm(e, cb) {
   open(e.id ? 'Übung bearbeiten' : e.base ? 'Variante anlegen' : 'Übung anlegen', `<div class="stack">${lib ? `<h3>${esc(e.name)}</h3>` : `<label>Name<input id="f-name" value="${esc(e.name || '')}" placeholder="${e.base ? esc(exName(e.base)) + ', Gerät im Hotel' : 'z. B. Latzug Maschine Technogym'}" autocomplete="off"></label>
     ${hasKids ? '' : `<label>Variante von<select id="f-base"><option value="">Eigenständige Übung</option>${bases.map(b => `<option value="${esc(b.id)}"${b.id === e.base ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>`}
     <div class="grid2"><label>Hauptmuskel<select id="f-muscle">${opts(MUSCLES, e.muscle || 'Brust')}</select></label><label>Gerät<select id="f-equip">${opts(EQUIP, e.equip || 'mc')}</select></label></div>`}
-    <div class="grid2"><label>Kleinster Gewichtsschritt, kg<input id="f-step" inputmode="decimal" value="${fmt(e.step ?? 2.5)}"></label><label>Stangengewicht, kg<input id="f-bar" inputmode="decimal" value="${fmt(e.bar ?? 20)}"></label></div>
+    <details ${e.id ? 'open' : ''}><summary>Weitere Einstellungen</summary><div class="stack"><div class="grid2"><label>Gewichtsschritt, kg<input id="f-step" inputmode="decimal" value="${fmt(e.step ?? 2.5)}"></label><label>Stange, kg<input id="f-bar" inputmode="decimal" value="${fmt(e.bar ?? 20)}"></label></div>
     ${lib && (e.equip === 'bb' || e.equip === 'bw') ? '' : `<label>Importierte Gewichte gelten<select id="f-side">${opts({ '': 'Üblich fürs Gerät', side: 'Pro Seite oder je Hantel', total: 'Gesamt' }, e.side == null ? (lib && two(e) ? (sideOf(e) ? 'side' : 'total') : '') : e.side ? 'side' : 'total')}</select></label>`}
-    <label>Steigerung<select id="f-rule">${opts(RULES, e.rule || 'double')}</select></label>
-    <p class="s">Jede Übung und jede Variante hat ihre eigene Historie. So bleiben Werte von verschiedenen Geräten getrennt.</p>
-    <button class="btn main" data-a="exSave">${e.id ? 'Änderungen speichern' : 'Übung anlegen'}</button></div>`);
+    <label>Steigerung<select id="f-rule">${opts(RULES, e.rule || 'double')}</select></label></div></details>
+    <button class="btn main" data-a="exSave">Speichern</button></div>`);
 }
 function swapTo(id) {
   const it = curItem(), n = mkItem(id, it.sch), kept = it.sets.filter(s => s.done);
@@ -360,12 +360,12 @@ const A = {
   },
   async syncNow() { toast(await Store.sync() ? 'Abgeglichen' : 'Der Abgleich klappt gerade nicht.'); if (ui.tab === 'profile') render(true); },
   async logout(d) {
-    if (d.force !== '1' && !await Store.flush()) return open('Noch nicht alles gesichert', '<div class="stack"><p>Ein Teil deiner Daten ist noch nicht im Konto, wahrscheinlich fehlt die Verbindung. Beim Abmelden würde er verloren gehen.</p><button class="btn main" data-a="close">Angemeldet bleiben</button><button class="btn bad" data-a="logout" data-force="1">Trotzdem abmelden</button></div>');
-    if (await Cloud.signOut(d.force === '1')) { S = Store.get(); close(); ui.tab = 'train'; render(); toast('Abgemeldet. Deine Daten liegen in deinem Konto.'); }
+    if (d.force !== '1' && !await Store.flush()) return open('Noch nicht alles gesichert', '<div class="stack"><p>Ein Teil deiner Daten ist noch nicht im Konto und ginge beim Abmelden verloren.</p><button class="btn main" data-a="close">Angemeldet bleiben</button><button class="btn bad" data-a="logout" data-force="1">Trotzdem abmelden</button></div>');
+    if (await Cloud.signOut(d.force === '1')) { S = Store.get(); close(); ui.tab = 'train'; render(); toast('Abgemeldet'); }
   },
-  delAcc() { open('Konto löschen', '<div class="stack"><p>Dein Konto und alle Daten darin werden gelöscht. Auf diesem Gerät bleiben deine Trainings erhalten, auf anderen Geräten nicht unbedingt. Sichere am besten vorher ein Backup.</p><p class="err" id="a-err" role="alert"></p><button class="btn" data-a="close">Abbrechen</button><button class="btn bad" data-a="delAccYes">Konto endgültig löschen</button></div>'); },
+  delAcc() { open('Konto löschen', '<div class="stack"><p>Dein Konto und alle Daten darin werden gelöscht. Nur auf diesem Gerät bleiben deine Trainings sicher erhalten.</p><p class="err" id="a-err" role="alert"></p><button class="btn" data-a="close">Abbrechen</button><button class="btn bad" data-a="delAccYes">Konto endgültig löschen</button></div>'); },
   async delAccYes(d, el) { el.disabled = true; try { await Cloud.remove(); S = Store.get(); close(); render(); toast('Konto gelöscht'); } catch (e) { el.disabled = false; $('#a-err').textContent = Cloud.message(e); } },
-  reload() { location.reload(); }, close, undo() { const f = undoFn; $('#toast').hidden = true; f?.(); },
+  more(d, el) { ui.more = !el.parentNode.open; }, reload() { location.reload(); }, close, undo() { const f = undoFn; $('#toast').hidden = true; f?.(); },
   day(d) { ui.day = d.id; render(true); }, allLog() { ui.allLog = true; render(true); },
   tpl(d) {
     const t = TEMPLATES[+d.i], p = t ? { id: uid(), name: t.name, days: t.days.map(([name, ...x]) => ({ id: uid(), name, items: x.map(([ex, sets, min, max, rest]) => ({ ex, sets, min, max, rest })) })) } : { id: uid(), name: 'Mein Plan', days: [{ id: uid(), name: 'Tag 1', items: [] }] };
@@ -412,7 +412,7 @@ const A = {
   addEx() { pick('Übung hinzufügen', id => { S.cur.items.push(mkItem(id, { sets: 3, min: 8, max: 12, rest: S.restDef })); S.cur.i = S.cur.items.length - 1; S.cur.k = 0; close(); Store.save(); render(); }); },
   swap() {
     const id = curItem().ex, fam = familyOf(id).filter(e => e.id !== id);
-    pick('Übung tauschen', swapTo, `<p class="s" style="padding-bottom:10px">Gerät besetzt oder anders? Lege eine Variante an, dann bleibt die Historie von ${esc(exName(id))} sauber.</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(id)}" data-cb="picked">Neue Variante anlegen</button>${fam.map(e => `<button class="btn" data-a="picked" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div>`, exById(id)?.muscle);
+    pick('Übung tauschen', swapTo, `<p class="s" style="padding-bottom:10px">Anderes Gerät? Lege eine Variante an.</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(id)}" data-cb="picked">Neue Variante anlegen</button>${fam.map(e => `<button class="btn" data-a="picked" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div>`, exById(id)?.muscle);
   },
   exMenu() {
     const it = curItem();
@@ -442,13 +442,13 @@ const A = {
     const s = S.sessions.find(x => x.id === d.id); if (!s) return;
     const when = dfmt(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(s.day ? {} : { hour: '2-digit', minute: '2-digit' }) });
     if (s.cardio) return open(s.name, `<p>${when}</p><p style="padding-block:8px 18px">${cardioTxt(s.cardio)}${s.cardio.kcal ? `, ${fmt(s.cardio.kcal)} kcal` : ''}</p><button class="btn bad" data-a="sessDel" data-id="${esc(s.id)}">Eintrag löschen</button>`);
-    open(s.name, `<p class="s" style="padding-bottom:8px">${when}${s.day ? '' : `, ${Math.max(1, Math.round((s.end - s.start) / 6e4))} min`}. Werte lassen sich direkt korrigieren.</p>${s.items.map((it, i) => `<div class="row" style="padding-top:12px"><h3 class="grow">${esc(exName(it.ex))}</h3>${ib('swap', 'sessSwap', 'Andere Übung zuordnen', `data-id="${esc(s.id)}" data-i="${i}"`)}</div>${two(exById(it.ex)) ? `<div class="chips">${[true, false].map(m => `<button class="chip" data-a="sessMode" data-id="${esc(s.id)}" data-i="${i}" data-m="${m}" aria-pressed="${(it.side ?? sideOf(exById(it.ex))) === m}">${unitTxt(exById(it.ex), m).slice(3)}</button>`).join('')}</div>` : ''}${it.note ? `<p class="s">${esc(it.note)}</p>` : ''}${it.sets.map((x, k) => `<div class="row num" style="padding-top:8px"><span style="width:52px" class="s">${x.t === 'w' ? 'Aufw.' : 'Satz'}</span><input aria-label="Gewicht" id="s${i}-${k}w" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="w" inputmode="decimal" value="${fmt(x.w)}"><span>kg ×</span><input aria-label="Wiederholungen" id="s${i}-${k}r" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="r" inputmode="numeric" value="${x.r}"></div>`).join('')}`).join('')}<button class="btn bad" style="margin-top:22px" data-a="sessDel" data-id="${esc(s.id)}">Training löschen</button>`);
+    open(s.name, `<p class="s" style="padding-bottom:8px">${when}${s.day ? '' : `, ${Math.max(1, Math.round((s.end - s.start) / 6e4))} min`}</p>${s.items.map((it, i) => `<div class="row" style="padding-top:12px"><h3 class="grow">${esc(exName(it.ex))}</h3>${ib('swap', 'sessSwap', 'Andere Übung zuordnen', `data-id="${esc(s.id)}" data-i="${i}"`)}</div>${two(exById(it.ex)) ? `<div class="chips">${[true, false].map(m => `<button class="chip" data-a="sessMode" data-id="${esc(s.id)}" data-i="${i}" data-m="${m}" aria-pressed="${(it.side ?? sideOf(exById(it.ex))) === m}">${unitTxt(exById(it.ex), m).slice(3)}</button>`).join('')}</div>` : ''}${it.note ? `<p class="s">${esc(it.note)}</p>` : ''}${it.sets.map((x, k) => `<div class="row num" style="padding-top:8px"><span style="width:52px" class="s">${x.t === 'w' ? 'Aufw.' : 'Satz'}</span><input aria-label="Gewicht" id="s${i}-${k}w" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="w" inputmode="decimal" value="${fmt(x.w)}"><span>kg ×</span><input aria-label="Wiederholungen" id="s${i}-${k}r" data-c="sset" data-id="${esc(s.id)}" data-i="${i}" data-k="${k}" data-f="r" inputmode="numeric" value="${x.r}"></div>`).join('')}`).join('')}<button class="btn bad" style="margin-top:22px" data-a="sessDel" data-id="${esc(s.id)}">Training löschen</button>`);
   },
   // Im Verlauf bleibt die Zahl stehen, nur ihre Bedeutung ändert sich (zum Korrigieren)
   sessMode(d, el) { const s = S.sessions.find(x => x.id === d.id); s.items[d.i].side = d.m === 'true'; s.ed = true; Store.save('all'); render(true); el.parentNode.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === el)); },
   sessSwap(d) {
     const ex = S.sessions.find(x => x.id === d.id).items[d.i].ex;
-    pick('Andere Übung zuordnen', id => { close(); undoable('Übung neu zugeordnet', () => { const s = S.sessions.find(x => x.id === d.id); s.items[d.i].ex = id; s.items = merge(s.items); s.ed = true; }); A.sess(d); }, `<p class="s" style="padding-bottom:10px">War es ein anderes Gerät? Dann ordne diese Sätze einer Variante zu, damit der Verlauf stimmt.</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(ex)}" data-cb="picked">Neue Variante anlegen</button></div>`);
+    pick('Andere Übung zuordnen', id => { close(); undoable('Übung neu zugeordnet', () => { const s = S.sessions.find(x => x.id === d.id); s.items[d.i].ex = id; s.items = merge(s.items); s.ed = true; }); A.sess(d); }, `<p class="s" style="padding-bottom:10px">Anderes Gerät? Lege eine Variante an.</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(ex)}" data-cb="picked">Neue Variante anlegen</button></div>`);
   },
   sessDel(d) { close(); undoable('Training gelöscht', () => { S.sessions = S.sessions.filter(s => s.id !== d.id); }); },
 
@@ -460,8 +460,8 @@ const A = {
   allEx(d) { ui.all = true; $('#exlist').innerHTML = exRows(d.cb); },
   picked(d) { pickCb?.(d.id); },
   exInfo(d) {
-    const e = exById(d.id), h = L.historyOf(S.sessions, e.id)[0], kids = allEx().filter(x => x.base === e.id);
-    open(e.name, `<div class="stack">${figure(e)}<p>${esc(e.muscle)}${e.sec?.length ? `, hilft auch: ${esc(e.sec.join(', '))}` : ''}. ${EQUIP[e.equip]}, Schritt ${kg(e.step)}.<br>${h ? `Zuletzt am ${dfmt(h.ts)}: ${h.sets.map(s => `${fmt(s.w)} × ${s.r}`).join(', ')}` : 'Noch nicht trainiert.'}</p>${kids.length ? `<p class="s">Varianten: ${esc(kids.map(k => k.name).join(', '))}</p>` : ''}
+    const e = exById(d.id), h = L.historyOf(S.sessions, e.id)[0];
+    open(e.name, `<div class="stack">${figure(e)}<p><b>${esc(e.muscle)}</b>${e.sec?.length ? `, auch ${esc(e.sec.join(', '))}` : ''}<br>${EQUIP[e.equip]}</p>${h ? `<p class="s num">Zuletzt ${h.sets.map(s => `${fmt(s.w)} × ${s.r}`).join(', ')}</p>` : ''}
       <button class="btn main" data-a="variant" data-id="${esc(e.base || e.id)}">Variante anlegen</button><button class="btn" data-a="exEdit" data-id="${esc(e.id)}">Bearbeiten</button>${h ? `<button class="btn" data-a="exProg" data-id="${esc(e.id)}">Fortschritt ansehen</button>` : ''}${LIB.has(e.id) ? '' : `<button class="btn bad" data-a="exDel" data-id="${esc(e.id)}">Übung löschen</button>`}</div>`);
   },
   exProg(d) { close(); ui.prog = d.id; ui.tab = 'prog'; render(); },
@@ -494,8 +494,8 @@ const A = {
   progPick() { pick('Übung auswählen', id => { ui.prog = id; close(); render(); }); }, metric(d) { ui.metric = d.k; render(true); }, range(d) { ui.range = +d.k; render(true); }, cmp() { ui.cmp = !ui.cmp; render(true); },
 
   data() {
-    open('Import und Backup', `<div class="stack"><h3>Importieren</h3><p class="s">CSV aus Hevy, Caliber oder Strong, oder ein Backup dieser App. Caliber schickt dir den Export per E-Mail. In Hevy liegt er unter Profile, Settings, Export &amp; Import Data.</p><input id="file" type="file" data-c="file" accept=".csv,.json,text/csv,application/json" aria-label="Datei auswählen"><div id="imp"></div>
-      <h3>Backup</h3><p class="s">${pl(done().length, 'Training', 'Trainings')}, ${pl(S.plans.length, 'Plan', 'Pläne')}, ${pl(S.ex.length, 'eigene Übung', 'eigene Übungen')}.</p><div class="row wrap"><button class="btn main" data-a="backup">Backup speichern</button><button class="btn" data-a="copy">Backup kopieren</button></div></div>`);
+    open('Import und Backup', `<div class="stack"><h3>Importieren</h3><p class="s">Datei aus Caliber, Hevy oder Strong, oder ein Backup</p><input id="file" type="file" data-c="file" accept=".csv,.json,text/csv,application/json" aria-label="Datei auswählen"><div id="imp"><details><summary>Wo finde ich die Datei?</summary><p class="s">Caliber schickt sie dir per E-Mail. In Hevy: Profile, Settings, Export &amp; Import Data.</p></details></div>
+      <h3>Backup</h3><div class="row wrap"><button class="btn main" data-a="backup">Backup speichern</button><button class="btn" data-a="copy">Backup kopieren</button></div></div>`);
   },
   async backup() {
     const data = bk(), filename = `workout-backup-${new Intl.DateTimeFormat('sv').format(new Date())}.json`;
@@ -513,7 +513,7 @@ const A = {
     });
     toast(`${pl(b.sessions.length, 'Training', 'Trainings')} importiert${neu ? `, ${pl(neu, 'Übung', 'Übungen')} neu angelegt` : ''}`, undoFn);
     const days = L.derivePlan(S.sessions, exById), ex = samePlan(days);
-    if (days.length > 1) open('Plan aus deinen Trainings', `<div class="stack"><p>${ex ? `Dein Plan „${esc(ex.name)}“ hat dieselben Tage. Du kannst ihn auf diesen Stand bringen, eigene Änderungen daran werden dabei ersetzt. ` : ''}In den letzten Wochen wiederholen sich ${days.length} Trainingstage. Daraus entsteht ein Plan mit den Übungen und Satzzahlen vom jeweils letzten Mal. Alles bleibt änderbar.</p><div class="list">${days.map(d => `<div class="li"><span class="grow"><b>${esc(d.name)}</b><small>${esc(d.items.map(i => exName(i.ex)).join(', '))}</small></span></div>`).join('')}</div><button class="btn main" data-a="fromLog">${ex ? 'Plan aktualisieren' : 'Plan erstellen'}</button><button class="btn" data-a="close">${ex ? 'Plan unverändert lassen' : 'Ohne Plan weiter'}</button></div>`);
+    if (days.length > 1) open('Plan aus deinen Trainings', `<div class="stack"><p>${ex ? `„${esc(ex.name)}“ auf den Stand deiner letzten Trainings bringen? Eigene Änderungen am Plan werden ersetzt.` : 'Aus deinen letzten Trainings wird dein Plan.'}</p><div class="list">${days.map(d => `<div class="li"><span class="grow"><b>${esc(d.name)}</b><small>${pl(d.items.length, 'Übung', 'Übungen')}</small></span></div>`).join('')}</div><button class="btn main" data-a="fromLog">${ex ? 'Plan aktualisieren' : 'Plan erstellen'}</button><button class="btn" data-a="close">${ex ? 'Plan unverändert lassen' : 'Ohne Plan weiter'}</button></div>`);
   },
   fromLog() {
     const days = L.derivePlan(S.sessions, exById); if (!days.length) return toast('Dafür braucht es mindestens zwei Trainings mit demselben Namen.');
@@ -537,15 +537,15 @@ function live() { const s = curSet(); $('#gear').innerHTML = gear(exById(curItem
 let imp = {};
 function readFile(txt) {
   const box = $('#imp');
-  if (/^\s*\{/.test(txt)) { try { const j = JSON.parse(txt); if (j.app !== 'workout' || !Array.isArray(j.sessions) || !Array.isArray(j.plans)) throw 0; imp = { json: j }; box.innerHTML = `<div class="note stack"><p>Backup mit ${pl(j.sessions.length, 'Training', 'Trainings')}. Es ersetzt alles, was jetzt in der App ist.</p><button class="btn main" data-a="restore">Backup laden</button></div>`; } catch { box.innerHTML = '<p class="note">Diese Datei ist kein Backup dieser App.</p>'; } return; }
+  if (/^\s*\{/.test(txt)) { try { const j = JSON.parse(txt); if (j.app !== 'workout' || !Array.isArray(j.sessions) || !Array.isArray(j.plans)) throw 0; imp = { json: j }; box.innerHTML = `<div class="note stack"><p>Backup mit ${pl(j.sessions.length, 'Training', 'Trainings')}. Es ersetzt alles in der App.</p><button class="btn main" data-a="restore">Backup laden</button></div>`; } catch { box.innerHTML = '<p class="note">Diese Datei ist kein Backup dieser App.</p>'; } return; }
   const [h, ...rows] = L.parseCSV(txt); if (!rows.length) { box.innerHTML = '<p class="note">Die Datei enthält keine Zeilen.</p>'; return; }
   const cols = L.guessCols(h); const cardio = cols.ex < 0 && cols.r < 0 && (cols.dist >= 0 || cols.sec >= 0);
   imp = { h, rows, cols, cardio, unit: cardio ? (/km/i.test(h[cols.dist] || '') ? 'km' : 'mi') : L.guessUnit(rows, cols, h), map: {} }; cardio ? cardioView() : impView();
 }
 function cardioView() {
   const b = imp.built = L.buildCardio(imp.rows, imp.cols, imp.unit);
-  $('#imp').innerHTML = `<div class="stack"><p class="note"><b>${pl(b.sessions.length, 'Ausdauereinheit', 'Ausdauereinheiten')}</b> gefunden. Prüfe, ob die Distanzen stimmen, und ändere sonst die Einheit.</p><div class="list">${b.sessions.slice(-5).reverse().map(s => `<div class="li"><span class="grow"><b>${esc(s.name)}</b><small>${dfmt(s.start, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span><small class="num">${cardioTxt(s.cardio)}</small></div>`).join('')}</div>
-    <label>Einheit in der Datei (die App zeigt immer km)<select id="c-unit" data-c="unit">${opts({ mi: 'Meilen', km: 'Kilometer' }, imp.unit)}</select></label>${b.sessions.length ? `<button class="btn main" data-a="doImport">${pl(b.sessions.length, 'Einheit', 'Einheiten')} importieren</button>` : ''}</div>`;
+  $('#imp').innerHTML = `<div class="stack"><p class="note"><b>${pl(b.sessions.length, 'Ausdauereinheit', 'Ausdauereinheiten')}</b><br>Stimmen die Distanzen? Sonst ändere die Einheit.</p><div class="list">${b.sessions.slice(-5).reverse().map(s => `<div class="li"><span class="grow"><b>${esc(s.name)}</b><small>${dfmt(s.start, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span><small class="num">${cardioTxt(s.cardio)}</small></div>`).join('')}</div>
+    <label>Einheit in der Datei<select id="c-unit" data-c="unit">${opts({ mi: 'Meilen', km: 'Kilometer' }, imp.unit)}</select></label>${b.sessions.length ? `<button class="btn main" data-a="doImport">${pl(b.sessions.length, 'Einheit', 'Einheiten')} importieren</button>` : ''}</div>`;
 }
 function impView() {
   const { h, rows, cols, unit } = imp, ok = cols.date >= 0 && cols.ex >= 0 && cols.r >= 0, b = imp.built = ok ? L.buildImport(rows, cols, unit) : null;
@@ -554,10 +554,10 @@ function impView() {
   if (b) for (const n of b.names.keys()) if (!(n in imp.map)) imp.map[n] = key.get(L.nameKey(n)) || '';
   const sel = (k, t) => `<label>${t}<select id="c-${k}" data-c="col" data-k="${k}"><option value="-1">Nicht vorhanden</option>${h.map((x, i) => `<option value="${i}"${cols[k] === i ? ' selected' : ''}>${esc(x || 'Spalte ' + (i + 1))}</option>`).join('')}</select></label>`;
   const names = b ? [...b.names].sort((x, y) => !!imp.map[x[0]] - !!imp.map[y[0]] || y[1] - x[1]) : [], un = names.filter(([n]) => !imp.map[n]).length, all = allEx().sort((x, y) => x.name.localeCompare(y.name, 'de'));
-  $('#imp').innerHTML = `<div class="stack"><p class="note">${b?.sessions.length ? `<b>${pl(b.sessions.length, 'Training', 'Trainings')}</b> mit ${pl(b.nsets, 'Satz', 'Sätzen')}, ${dfmt(b.sessions[0].start, { day: 'numeric', month: 'long', year: 'numeric' })} bis ${dfmt(b.sessions.at(-1).start, { day: 'numeric', month: 'long', year: 'numeric' })}.${b.skipped ? ` ${pl(b.skipped, 'Zeile', 'Zeilen')} ohne Wiederholungen oder Datum bleiben weg, z. B. Cardio.` : ''}${unit === 'lbs' ? ' Die Gewichte sind in Pfund und werden in kg umgerechnet.' : ''}` : 'Ordne unten die Spalten zu, dann erscheint hier die Vorschau.'}</p>
+  $('#imp').innerHTML = `<div class="stack"><p class="note">${b?.sessions.length ? `<b>${pl(b.sessions.length, 'Training', 'Trainings')}</b>, ${dfmt(b.sessions[0].start, { month: 'short', year: 'numeric' })} bis ${dfmt(b.sessions.at(-1).start, { month: 'short', year: 'numeric' })}${b.skipped ? `<br>${pl(b.skipped, 'Zeile', 'Zeilen')} ohne Wiederholungen oder Datum ${b.skipped === 1 ? 'bleibt' : 'bleiben'} weg` : ''}${unit === 'lbs' ? '<br>Pfund werden in kg umgerechnet' : ''}` : 'Ordne unten die Spalten zu.'}</p>
     ${b?.sessions.length ? `<button class="btn main" data-a="doImport">${pl(b.sessions.length, 'Training', 'Trainings')} importieren</button>` : ''}
     <details ${ok && b.sessions.length ? '' : 'open'}><summary>Spalten und Einheit</summary><div class="grid2">${sel('date', 'Datum')}${sel('title', 'Training')}${sel('ex', 'Übung')}${sel('w', 'Gewicht')}${sel('r', 'Wiederholungen')}${sel('t', 'Satztyp')}<label>Einheit<select id="c-unit" data-c="unit">${opts({ kg: 'kg', lbs: 'lbs' }, unit)}</select></label></div></details>
-    ${names.length ? `<details ${un ? 'open' : ''}><summary>Übungen zuordnen${un ? `, ${un} ohne Treffer` : ''}</summary><div class="stack">${names.map(([n, c], i) => `<label>${esc(n)}, ${pl(c, 'Satz', 'Sätze')}<select id="n-${i}" data-c="imap" data-n="${esc(n)}"><option value="">Neu anlegen</option>${all.map(e => `<option value="${esc(e.id)}"${imp.map[n] === e.id ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>`).join('')}</div></details>` : ''}</div>`;
+    ${names.length ? `<details><summary>Übungen zuordnen${un ? ` (${un} neu)` : ''}</summary><div class="stack">${names.map(([n, c], i) => `<label>${esc(n)}, ${pl(c, 'Satz', 'Sätze')}<select id="n-${i}" data-c="imap" data-n="${esc(n)}"><option value="">Neu anlegen</option>${all.map(e => `<option value="${esc(e.id)}"${imp.map[n] === e.id ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>`).join('')}</div></details>` : ''}</div>`;
 }
 
 // ---------- Eingaben ----------

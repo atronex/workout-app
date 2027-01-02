@@ -141,14 +141,14 @@ const CORE = new Set(('bench bench-db press-mc press-inc-mc press-pl press-inc-p
 
 // Tage: [Name, [Übung, Sätze, min, max, Pause in Sekunden], ...]
 const TEMPLATES = [
-  { name: 'Push Pull Beine', info: '3 Tage im Wechsel, auch 6-mal pro Woche möglich', days: [
+  { name: 'Push Pull Beine', info: '3 Tage im Wechsel', days: [
     ['Push', ['bench', 3, 6, 8, 180], ['ohp-db', 3, 8, 10, 120], ['press-inc-mc', 3, 8, 12, 120], ['lateral-db', 3, 12, 15, 60], ['tri-rope', 3, 10, 12, 75]],
     ['Pull', ['row-bb', 3, 6, 8, 180], ['lat', 3, 8, 12, 120], ['row-cb', 3, 8, 12, 120], ['facepull', 3, 12, 15, 60], ['curl-db', 3, 8, 12, 75]],
     ['Beine', ['squat', 3, 6, 8, 180], ['rdl', 3, 8, 10, 150], ['legpress', 3, 10, 12, 120], ['legcurl-sit', 3, 10, 12, 90], ['calf-stand', 3, 10, 15, 60]]] },
-  { name: 'Oberkörper Unterkörper', info: '4 Tage pro Woche, jeder Tag zweimal', days: [
+  { name: 'Oberkörper Unterkörper', info: '4 Tage pro Woche', days: [
     ['Oberkörper', ['bench', 3, 6, 8, 180], ['row-bb', 3, 6, 8, 180], ['ohp-db', 3, 8, 10, 120], ['lat', 3, 8, 12, 120], ['curl-db', 2, 8, 12, 75], ['tri-push', 2, 10, 12, 75]],
     ['Unterkörper', ['squat', 3, 6, 8, 180], ['rdl', 3, 8, 10, 150], ['legext', 3, 10, 12, 90], ['legcurl-sit', 3, 10, 12, 90], ['calf-stand', 3, 10, 15, 60], ['crunch-cb', 3, 10, 15, 60]]] },
-  { name: 'Ganzkörper', info: '2 bis 3 Tage pro Woche, gut für den Einstieg', days: [
+  { name: 'Ganzkörper', info: '2 bis 3 Tage pro Woche', days: [
     ['Ganzkörper A', ['squat', 3, 6, 8, 180], ['bench', 3, 6, 8, 180], ['row-cb', 3, 8, 12, 120], ['lateral-db', 2, 12, 15, 60], ['crunch-cb', 2, 10, 15, 60]],
     ['Ganzkörper B', ['deadlift', 3, 5, 6, 180], ['ohp', 3, 6, 8, 150], ['lat', 3, 8, 12, 120], ['legpress', 2, 10, 12, 120], ['curl-db', 2, 8, 12, 75]]] }
 ];

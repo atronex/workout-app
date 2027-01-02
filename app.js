@@ -188,7 +188,7 @@ const curItem = () => S.cur?.items[S.cur.i], curSet = () => curItem()?.sets[S.cu
 const itemDone = it => it.sets.length > 0 && it.sets.every(s => s.done);
 function vWork() {
   const c = S.cur, it = curItem(), all = c.items.length && c.items.every(itemDone);
-  const top = `<div class="row" style="padding-top:calc(8px + env(safe-area-inset-top,0px))"><span class="grow"><b>${esc(c.name)}</b> <span class="s num" id="clock"></span></span><button class="btn" style="background:#46234f;color:#fff" data-a="finish">${untouched(c) ? tr('Zurück') : tr('Beenden')}</button></div>
+  const top = `<div class="row" style="padding-top:calc(8px + var(--edge,0px) + env(safe-area-inset-top,0px))"><span class="grow"><b>${esc(c.name)}</b> <span class="s num" id="clock"></span></span><button class="btn" style="background:#46234f;color:#fff" data-a="finish">${untouched(c) ? tr('Zurück') : tr('Beenden')}</button></div>
     <div class="chips" id="exs">${c.items.map((x, i) => `<button class="chip ${itemDone(x) ? 'done' : ''}" data-a="goEx" data-i="${i}" ${i === c.i ? 'aria-current="true"' : ''}>${esc(exById(x.ex) ? shortName(exById(x.ex)) : exName(x.ex))}</button>`).join('')}<button class="chip" data-a="addEx">${tr('+ Übung')}</button></div>`;
   if (!it) return `<section class="field"><div class="in">${top}<h1 style="padding-block:40px 20px">${tr('Füge deine erste Übung hinzu')}</h1><button class="save" data-a="addEx">${tr('Übung auswählen')}</button></div></section>`;
   const ex = exById(it.ex) || { name: tr('Gelöschte Übung'), equip: 'ot', step: 2.5 }, s = curSet(), prev = L.historyOf(S.sessions, it.ex)[0], n = it.sets.filter((x, i) => x.t !== 'w' && i <= c.k).length;
@@ -214,7 +214,7 @@ function lastNote(it) {
 // ---------- Übungen ----------
 function exRows(cb) {
   const q = L.norm(ui.q), mine = new Set([...S.plans.flatMap(p => p.days.flatMap(d => d.items.map(i => i.ex))), ...(S.cur?.items.map(i => i.ex) || []), ...S.sessions.flatMap(x => x.items.map(i => i.ex))]);
-  const match = e => (q ? true : !ui.mus || e.muscle === ui.mus) && (!q || L.norm(e.name + ' ' + (e.de || '') + ' ' + EQUIP[e.equip] + ' ' + (e.en || []).join(' ')).includes(q));
+  const match = e => (q || (!ui.mus || e.muscle === ui.mus) && (!ui.kind || kindOf(e) === ui.kind)) && (!q || L.norm(e.name + ' ' + (e.de || '') + ' ' + EQUIP[e.equip] + ' ' + (e.en || []).join(' ')).includes(q));
   const hit = e => match(e) && (q || ui.all || CORE.has(e.id) || mine.has(e.id) || !LIB.has(e.id));
   const all = allEx(), more = q || ui.all ? 0 : all.filter(e => match(e) && !hit(e)).length, rows = [], seen = new Set();
   const row = (e, sub) => { seen.add(e.id); rows.push(`<button class="li ${sub ? 'sub' : ''}" data-a="${cb}" data-id="${esc(e.id)}">${thumb(e)}<span class="grow"><b>${esc(e.name)}</b><small>${tr(e.muscle)}, ${eqShort(e)}</small></span></button>`); };
@@ -222,7 +222,10 @@ function exRows(cb) {
   return (rows.join('') || '<p class="s" style="padding-block:16px">' + tr('Keine Übung gefunden.') + '</p>') + (ui.q.trim() ? `<button class="li" data-a="newEx" data-name="${esc(ui.q.trim())}" data-cb="${cb}"><span class="grow"><b>„${esc(ui.q.trim())}${tr('“ neu anlegen')}</b></span></button>` : '') + (more ? `<button class="li" data-a="allEx" data-cb="${cb}"><span class="grow"><b>${more} ${tr('weitere anzeigen')}</b></span></button>` : '');
 }
 const eqShort = e => ({ mc: tr('Steckgewicht'), pl: tr('Scheiben') })[e.equip] || EQUIP[e.equip];
-const exFilter = cb => `<input id="q" data-c="q" data-cb="${cb}" type="search" value="${esc(ui.q)}" placeholder="${tr('Übung suchen')}" aria-label="${tr('Übung suchen')}" autocomplete="off">${bodyPick(cb)}<div class="chips" style="padding-block:10px">${['', ...MUSCLES].map(m => `<button class="chip" data-a="mus" data-m="${m}" data-cb="${cb}" aria-pressed="${ui.mus === m}">${m ? tr(m) : tr('Alle')}</button>`).join('')}</div><div class="list" id="exlist">${exRows(cb)}</div>`;
+// Geräteart für den Filter. Multipressen hängen an Schienen und zählen daher als Maschine.
+const KINDS = { fw: tr('Hanteln'), mc: tr('Maschine'), bw: tr('Körpergewicht'), cb: tr('Kabel') };
+const kindOf = e => /-smith$/.test(e.id) || /-smith$/.test(e.base || '') ? 'mc' : ({ bb: 'fw', db: 'fw', ot: 'fw', mc: 'mc', pl: 'mc', cb: 'cb', bw: 'bw' })[e.equip];
+const exFilter = cb => `<input id="q" data-c="q" data-cb="${cb}" type="search" value="${esc(ui.q)}" placeholder="${tr('Übung suchen')}" aria-label="${tr('Übung suchen')}" autocomplete="off">${bodyPick(cb)}<div class="chips" style="padding-block:10px">${['', ...MUSCLES].map(m => `<button class="chip" data-a="mus" data-m="${m}" data-cb="${cb}" aria-pressed="${ui.mus === m}">${m ? tr(m) : tr('Alle')}</button>`).join('')}</div><div class="chips" id="kinds" role="group" aria-label="${tr('Gerät')}" style="padding-bottom:12px">${Object.entries(KINDS).map(([k, t]) => `<button class="chip" data-a="kind" data-k="${k}" data-cb="${cb}" aria-pressed="${ui.kind === k}">${t}</button>`).join('')}</div><div class="list" id="exlist">${exRows(cb)}</div>`;
 const vEx = () => `${head(tr('Übungen'))}<div class="in"><button class="btn main wide" style="margin-bottom:12px" data-a="newEx" data-name="">${tr('Neue Übung')}</button>${exFilter('exInfo')}<div class="end"></div></div>`;
 
 // ---------- Pläne ----------
@@ -328,14 +331,15 @@ async function auth(fn) {
 Cloud.onChange(data => { if (data) S = Store.get(); const a = document.activeElement; if (data || ui.tab === 'profile') { if (!data || !a?.matches?.('input,select,textarea') || sheet.contains(a)) render(true); } });
 
 // ---------- Darstellen ----------
-const sheet = $('#sheet');
+const sheet = $('#sheet'), page = document.scrollingElement; // die Seite selbst scrollt, nicht ein Bereich darin (sonst Unschärfe am iPhone)
 const TABS = { train: tr('Training'), ex: tr('Übungen'), plans: tr('Pläne'), prog: tr('Fortschritt') };
 function render(keep) {
   // Sprache auf einem anderen Gerät geändert: einmal neu laden, aber nie mitten in einer Eingabe
   if (!S.cur && !sheet.open && langs().join() !== [LANG, EXLANG].join()) { location.reload(); return; }
-  const m = $('#main'), y = m.scrollTop;
+  const m = $('#main'), y = page.scrollTop;
   m.innerHTML = ui.tab === 'train' ? (S.cur ? vWork() : vHome()) : ui.tab === 'ex' ? vEx() : ui.tab === 'plans' ? vPlans() : ui.tab === 'profile' ? vProfile() : ui.tab === 'cal' ? vCal() : vProg();
-  m.scrollTop = keep ? y : 0;
+  document.body.classList.toggle('violet', ui.tab === 'train'); // Farbe des oberen Rands
+  page.scrollTop = keep ? y : 0;
   $('#nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k || k === 'train' && ui.tab === 'cal' ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
   if (ui.tab === 'prog') { rs.disconnect(); if ($('#plot')) rs.observe($('#plot')); drawPlot(); }
   const c = $('#exs [aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - 16;
@@ -393,7 +397,7 @@ function setMus(m, cb) {
   document.querySelectorAll('[data-a=mus]').forEach(c => { const on = c.dataset.m === m; c.setAttribute('aria-pressed', on); if (on) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - 16; });
   $('#exlist').innerHTML = exRows(cb);
 }
-function pick(title, cb, before = '', mus = '') { pickCb = cb; ui.q = ''; ui.mus = mus; ui.all = false; open(title, before + exFilter('picked')); }
+function pick(title, cb, before = '', mus = '') { pickCb = cb; ui.q = ''; ui.mus = mus; ui.kind = ''; ui.all = false; open(title, before + exFilter('picked')); }
 function exForm(e, cb) {
   formCb = { e, cb };
   const lib = LIB.has(e.id), bases = allEx().filter(x => !x.base && x.id !== e.id).sort((a, b) => a.name.localeCompare(b.name, 'de')), hasKids = e.id && allEx().some(x => x.base === e.id);
@@ -423,7 +427,7 @@ function advance() {
 
 // ---------- Aktionen ----------
 const A = {
-  tab(d) { ui.tab = d.k; ui.q = ''; ui.mus = ''; ui.all = false; if (d.k !== 'plans') ui.editPlan = null; render(); },
+  tab(d) { ui.tab = d.k; ui.q = ''; ui.mus = ''; ui.kind = ''; ui.all = false; if (d.k !== 'plans') ui.editPlan = null; render(); },
   profile() { ui.back = ui.tab; ui.tab = 'profile'; render(); }, profileEnd() { ui.tab = TABS[ui.back] ? ui.back : 'train'; render(); },
   disc(d) { const p = +d.p; if (S.disc.includes(p)) { if (S.disc.length > 1) S.disc = S.disc.filter(x => x !== p); } else S.disc = [...S.disc, p].sort((a, b) => b - a); Store.save(); render(true); },
   login() { authMode = 'in'; loginSheet(); }, authMode(d) { authMode = d.m; loginSheet(); }, google() { auth(Cloud.google); },
@@ -443,7 +447,7 @@ const A = {
   day(d, el) {
     ui.day = d.id; $('#days').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === el));
     document.querySelectorAll('[data-day]').forEach(x => { x.inert = x.dataset.day !== d.id; }); $('.save.stick').dataset.id = d.id;
-  }, cal() { ui.tab = 'cal'; render(); const m = $('#main'); m.scrollTop = m.scrollHeight; }, calEnd() { ui.tab = 'train'; render(); },
+  }, cal() { ui.tab = 'cal'; render(); page.scrollTop = page.scrollHeight; }, calEnd() { ui.tab = 'train'; render(); },
   calDay(d) { const l = byDay().get(+d.k) || []; if (l.length) open(dfmt(l[0].start, { weekday: 'long', day: 'numeric', month: 'long' }), `<div class="list">${l.map(trainRow).join('')}</div>`); },
   newPlan() {
     const p = { id: uid(), name: S.plans.length ? `${tr('Plan')} ${S.plans.length + 1}` : tr('Mein Plan'), days: [{ id: uid(), name: tr('Tag 1'), items: [] }] };
@@ -480,7 +484,7 @@ const A = {
     if (s.t !== 'w') it.sets.forEach((x, i) => { if (i > S.cur.k && !x.done && x.t !== 'w' && x.p === s.p) x.w = s.w; });
     const rest = s.t === 'w' ? Math.min(60, it.sch.rest) : it.sch.rest; advance();
     S.rest = rest && !S.cur.items.every(itemDone) ? { until: Date.now() + rest * 1000, total: rest } : null; $('#rest').hidden = true;
-    Store.save(); render(true); $('#main').scrollTop = 0; if (pr) toast(`${tr('Neue Bestleistung: geschätztes 1RM')} ${kg(r1(pr))}`);
+    Store.save(); render(true); page.scrollTop = 0; if (pr) toast(`${tr('Neue Bestleistung: geschätztes 1RM')} ${kg(r1(pr))}`);
   },
   tick(d) { const s = curItem().sets[+d.i]; if (s.done) { s.done = false; S.cur.k = +d.i; Store.save(); render(true); } else { S.cur.k = +d.i; A.saveSet(); } },
   addSet() { const it = curItem(), l = it.sets.at(-1); it.sets.push({ w: l?.w ?? null, p: l?.p ?? null, r: l?.r ?? it.sch.min, t: 'n', done: false }); S.cur.k = it.sets.length - 1; Store.save(); render(true); },
@@ -531,6 +535,8 @@ const A = {
   sessDel(d) { close(); undoable(tr('Training gelöscht'), () => { S.sessions = S.sessions.filter(s => s.id !== d.id); }); },
 
   mus(d) { setMus(d.m, d.cb); },
+  // Nochmal antippen hebt den Filter wieder auf
+  kind(d) { ui.kind = ui.kind === d.k ? '' : d.k; ui.q = ''; $('#q').value = ''; $('#kinds').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === ui.kind)); $('#exlist').innerHTML = exRows(d.cb); },
   tapBody(d, el, e) {
     if (!e.clientX) return; const b = el.firstChild.getBoundingClientRect(), g = IMAGES.hit[d.v], c = g[Math.floor((e.clientY - b.top) / b.height * g.length)]?.[Math.floor((e.clientX - b.left) / b.width * g[0].length)];
     const m = c && c !== '.' ? MUSCLES['abcdefghijk'.indexOf(c)] : ''; setMus(m === ui.mus ? '' : m, d.cb);
@@ -661,6 +667,10 @@ document.addEventListener('focusin', e => { if (e.target.matches('.step input, .
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])') && !e.target.form) e.target.blur(); });
 
 // ---------- Start ----------
+new ResizeObserver(() => document.documentElement.style.setProperty('--foot', $('#foot').offsetHeight + 'px')).observe($('#foot'));
+// Am Home-Bildschirm des iPhones: iOS legt einen Weichzeichner über den oberen Rand (siehe style.css, .ios)
+if (navigator.standalone) document.documentElement.classList.add('ios');
+document.addEventListener('touchstart', () => {}, { passive: true }); // damit :active auf iOS wirkt
 $('#upd span').textContent = tr('Neue Version ist da.'); $('#upd button').textContent = tr('Jetzt laden');
 window.claude?.hot?.snapshot?.(() => ({ tab: ui.tab, editPlan: ui.editPlan, prog: ui.prog }));
 try { if (sessionStorage.getItem('workout.tab')) { ui.tab = 'profile'; sessionStorage.removeItem('workout.tab'); } } catch {}

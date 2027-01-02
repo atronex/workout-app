@@ -10,9 +10,14 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}input[type=checkbox]{accent-color:light-dark(#32143f,#ffcf24)}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
-main{flex:1;overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html{overflow-x:clip}html:has(dialog[open]){overflow:hidden}html:has(.violet){background:var(--field)}
+body{min-height:100vh;min-height:100dvh;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+main{flex:1 0 auto;overflow-x:clip}
+#foot{position:sticky;bottom:0;z-index:5;background:var(--bg)}
+/* iPhone, App am Home-Bildschirm: iOS 26 zeichnet oben rund 40 px Unschärfe, außer dort liegt ein fester, deckender
+   Streifen über die ganze Breite, höher als 10 px. Dann übernimmt iOS dessen Farbe für die Statusleiste. */
+#edge{position:fixed;inset:0 0 auto;height:var(--edge,0px);background:var(--bg);z-index:6;pointer-events:none}.violet #edge{background:var(--field)}
+.ios{--edge:12px}button,nav,.chips,.todo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}button:active{opacity:.7}
 .in{max-width:720px;margin-inline:auto;padding-inline:var(--pad)}
 .boot{padding:40vh 24px 0;text-align:center;color:var(--mute)}
 h1,h2,h3,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:800;font-stretch:112%;letter-spacing:-.01em;text-wrap:balance;hyphens:auto;overflow-wrap:anywhere}
@@ -35,7 +40,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute)}label>input
 .li{display:flex;width:100%;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;min-height:56px}
 .li b{display:block;font-weight:600}.li .grow{flex:1}.li.sub{padding-left:20px}
 .sec{padding-block:26px 6px}.sec>h2{margin-bottom:10px}
-.top{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;padding-block:calc(18px + env(safe-area-inset-top,0px)) 16px}
+.top{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;padding-block:calc(18px + var(--edge,0px)/2 + env(safe-area-inset-top,0px)) 16px}
 .ico{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:10px}.ico svg,nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:4px}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:8px 14px;border-radius:22px;border:1px solid var(--line);font-size:15px;font-weight:600;white-space:nowrap}
@@ -70,7 +75,7 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page] svg
 .load{min-height:21px;text-align:center;font-size:14px;color:var(--on2)}
 .todo{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid var(--fline)}
 .todo li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--fline)}.todo .th{width:48px;height:48px}
-.todo .grow{flex:1}.todo b{display:block;font-weight:600;line-height:1.25}.todo b small{font-weight:400}.todo .kg{flex:none;font-size:18px;font-weight:700}.todo .up{color:var(--go)}.stick{position:sticky;bottom:12px;box-shadow:0 0 0 12px var(--field)}
+.todo .grow{flex:1}.todo b{display:block;font-weight:600;line-height:1.25}.todo b small{font-weight:400}.todo .kg{flex:none;font-size:18px;font-weight:700}.todo .up{color:var(--go)}.stick{position:sticky;bottom:calc(var(--foot,58px) + 12px);z-index:1;box-shadow:0 0 0 12px var(--field)}
 
 /* Übersicht: alle Tage liegen übereinander, der längste bestimmt die Höhe */
 .home .chips{padding-bottom:10px}.days{display:grid;align-items:start}.days>*{grid-area:1/1}.days>[inert]{visibility:hidden}.todo.free{padding-top:18px}.todo.free b{font-size:20px;padding-bottom:4px}
@@ -121,7 +126,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#140
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 8px 8px var(--pad)}
 .sb{overflow-y:auto;padding:4px var(--pad) calc(20px + env(safe-area-inset-bottom,0px))}.stack{display:grid;gap:14px}
 @media(min-width:700px){dialog{margin:auto;border-radius:18px}}
-#toast{position:fixed;left:50%;translate:-50% 0;top:calc(10px + env(safe-area-inset-top,0px));width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:6px 16px;min-height:48px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;z-index:9}
+#toast{position:fixed;left:50%;translate:-50% 0;top:calc(10px + var(--edge,0px) + env(safe-area-inset-top,0px));width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:14px;padding:6px 16px;min-height:48px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;z-index:9}
 #toast[hidden],#rest[hidden],#upd[hidden]{display:none}#upd{display:flex;align-items:center;justify-content:center;gap:14px;padding:2px 16px;background:#1b5fc4;color:#fff;font-weight:600}#upd button{text-decoration:underline;font-weight:700}#toast button{color:inherit;text-decoration:underline;font-weight:700}
 
 /* Plan bearbeiten */

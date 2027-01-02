@@ -1,6 +1,9 @@
 /* Neuigkeiten für Nutzer, neueste zuerst. Nur was man in der App merkt, kurz und ohne Technik, höchstens vier Punkte je Eintrag.
    v: Version, ab der es dabei ist; d: Datum; je Punkt [Titel, Erklärung]. Kleine Korrekturen brauchen keinen Eintrag. */
 const NEWS = [
+  { v: '27.1.2x', d: '2027-01-02',
+    de: [['Cardio', 'Laufband, Stairmaster, Rad, Laufen, Wandern und mehr: Tipp im Training auf das Herz neben dem Startknopf.'], ['Dein Cardio-Verlauf', 'Zeit, Distanz und Tempo findest du unter Fortschritt.']],
+    en: [['Cardio', 'Treadmill, stairmaster, bike, running, hiking and more: tap the heart next to the start button on the Workout tab.'], ['Your cardio history', 'See time, distance and speed under Progress.']] },
   { v: '27.1.2v', d: '2027-01-02',
     de: [['Mehr Grundfarben', 'Sieben neue Töne und freie Farbwahl, im Profil unter Aussehen.'], ['Alle Ränge im Überblick', 'Unter Fortschritt siehst du jetzt jeden Rang und welches Gewicht du dafür brauchst.'], ['Flüssigere Bewegung', 'Reiter, Fenster und die Muskelfigur gleiten, statt zu springen.'], ['Zurück zum Training', 'Läuft ein Training, kommst du aus jedem anderen Reiter mit einem Tipp zurück.']],
     en: [['More base colours', 'Seven new shades plus your own colour, in your profile under Appearance.'], ['All ranks at a glance', 'Under Progress you can now see every rank and the weight it takes.'], ['Smoother motion', 'Tabs, sheets and the muscle figure glide instead of jumping.'], ['Back to workout', 'While a workout is running, one tap takes you back from any other tab.']] },

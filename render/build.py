@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);g=b.new_page();g.set_default_timeout(900000);g.goto('file://'+H+'/page.html')
     def out(js,arg,f):
         open(I+f,'wb').write(base64.b64decode(g.evaluate(js,arg).split(',')[1]))
-    ids=g.evaluate('Object.keys(SC)');bad=[i for i in ids if not any(e['id']==i for e in lib)];assert not bad,bad
+    ids=g.evaluate('Object.keys(SC)');bad=[i for i in ids if not i.startswith('c-') and not any(e['id']==i for e in lib)];assert not bad,bad
     for i in ids:
         if (not only or i in only) and (only or not os.path.exists(I+i+'.webp')): [out('([n,l])=>cut(SC[n](),440,440,l)',[i,l],i+('-m' if l else '')+'.webp') for l in (False,True)];print(i,flush=True)
     # Leere Geräte für die Gewichtsgrafik (gear.js)

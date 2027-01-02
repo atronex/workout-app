@@ -6,7 +6,7 @@ const ST={
  D:{name:'Anatomie',body:'#656874',light:'#c2c5ce',hot:'#f0281c',warm:'#f59b84',mus:1.12,k:.004,bk:.04,thin:.86,thr:'.0055,.0095',head:.98,abs:1,extra:1,anat:1}};
 // Weibliche Figur: schmalere Schultern, breitere Hüfte, weichere Muskeln, Haare zum Zopf
 const F0={body:'#b9bcc6',paint:1,mus:.95,bk:.05,thin:.9,slim:.83,head:.93,thr:'-.001,.016',anat:0,extra:0,hair:'#3f424d'},STYLES_FS={
- A:{...F0,fem:{hair:'tail',wear:'set'},shirt:'#5a5d69',cloth:'#5a5d69'},
+ A:{...F0,fem:{hair:'side',wear:'set'},shirt:'#5a5d69',cloth:'#5a5d69'},
  B:{...F0,fem:{hair:'bun',wear:'body'},cloth:'#5a5d69'},
  C:{...F0,fem:{hair:'bob',wear:'legs'},shirt:'#5a5d69',cloth:'#5a5d69'},
  D:{...F0,fem:{hair:'',wear:''},joints:'#8b8e9a'}};
@@ -29,10 +29,11 @@ Scene=function(){const S=Scene0();S.G={cloth:[],shirt:[],shoe:[],hair:[],joint:[
   A0=0;el(V.add(hc,V.mul(uh,.012*hs)),[.073*hs,.088*hs,.09*hs],S.B,sx,uh);el(V.add(V.add(hc,V.mul(uh,-.05*hs)),V.mul(fh,.022*hs)),[.05*hs,.056*hs,.058*hs],S.B,sx,uh);
   const H=(u,s,z)=>V.add(V.add(V.add(hc,V.mul(uh,u*hs)),V.mul(sx,s*hs)),V.mul(fh,z*hs));
   if(Y.fem){const h=Y.fem.hair,hr=(c,r)=>el(c,r.map(v=>v*hs),G.hair,sx,uh);
-   if(h)hr(H(.03,0,-.02),h=='bob'?[.084,.088,.088]:[.0785,.084,.086]);
-   if(h=='bun'){hr(H(.105,0,-.075),[.044,.042,.044])}
-   if(h=='bob'){hr(H(-.03,0,-.05),[.088,.085,.062]);for(const s of[1,-1])hr(H(-.035,s*.062,-.012),[.026,.075,.05])}
-   if(h=='tail'){const z0=H(.088,0,-.07),d=V.norm(o.tail||[0,-1,-.35]);hr(H(.082,0,-.062),[.03,.026,.03]);let q=z0;const R=[.02,.031,.037,.038,.035,.029,.02,.007];for(let i=1;i<8;i++){const n=V.add(z0,V.add(V.mul(d,.19*Math.sin(i/7*1.45)),[0,.05*Math.sin(i/7*Math.PI)-.17*(i/7)**2,0]));cone(q,n,R[i-1],R[i],G.hair);q=n}}
+   if(h)hr(H(.03,0,-.02),h=='bob'||h=='long'?[.086,.088,.09]:[.0785,.084,.086]);
+   if(h=='bun'){hr(H(.112,0,-.045),[.05,.046,.05])}
+   if(h=='bob'){hr(H(-.03,0,-.045),[.094,.092,.066]);for(const s of[1,-1])hr(H(-.04,s*.068,.0),[.027,.08,.055])}
+   if(h=='long'){hr(H(-.05,0,-.055),[.094,.13,.05]);hr(H(-.15,0,-.07),[.1,.09,.036]);for(const s of[1,-1]){hr(H(-.05,s*.07,-.012),[.025,.1,.045]);hr(H(-.15,s*.078,-.02),[.03,.075,.036])}}
+   if(h=='side'){const L=[H(-.02,.02,-.09),H(-.09,.065,-.06),at(.52,.098,.01),at(.45,.1,.075),at(.37,.088,.118),at(.3,.08,.105)],R=[.036,.036,.034,.033,.028,.012];for(let i=1;i<6;i++)cone(L[i-1],L[i],R[i-1],R[i],G.hair)}
    tag='T';el(at(-.01,0,-.008),[.152,.1,.098]);el(at(-.03,0,-.05),[.13,.085,.085]);for(const s of[1,-1])el(at(.362,s*.06,.046),[.066,.066,.06]);
    const W=Y.fem.wear;if(W=='set'||W=='legs'){el(at(.355,0,0),[.142,.082,.24],G.shirt);for(const s of[1,-1]){cone(at(.4,s*.082,.1),at(.5,s*.088,.02),.02,.017,G.shirt);cone(at(.5,s*.088,.02),at(.4,s*.07,-.11),.017,.02,G.shirt)}}if(W=='set')el(at(-.03,0,0),[.2,.085,.24],G.cloth);if(W=='legs')el(at(-.02,0,0),[.3,.1,.24],G.cloth);if(W=='body'){el(at(.2,0,0),[.19,.235,.24],G.cloth);el(at(-.03,0,0),[.13,.14,.2],G.cloth)}}
   if(Y.face){el(H(-.014,0,.09),[.0095*hs,.019*hs,.0125*hs]);for(const s of[1,-1]){el(H(-.008,s*.074,.0),[.012*hs,.026*hs,.018*hs]);el(H(.012,s*.03,.083-(Y.face>1?0:.003)),Y.face>1?[.0095*hs,.0135*hs,.009*hs]:[.0085*hs,.0055*hs,.007*hs],G.eye)}

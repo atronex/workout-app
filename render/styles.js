@@ -32,7 +32,7 @@ Scene=function(){const S=Scene0();S.G={cloth:[],shirt:[],shoe:[],hair:[],joint:[
    if(h)hr(H(.03,0,-.02),h=='bob'?[.084,.088,.088]:[.0785,.084,.086]);
    if(h=='bun'){hr(H(.105,0,-.075),[.044,.042,.044])}
    if(h=='bob'){hr(H(-.03,0,-.05),[.088,.085,.062]);for(const s of[1,-1])hr(H(-.035,s*.062,-.012),[.026,.075,.05])}
-   if(h=='tail'){const z0=H(.07,0,-.1),d=V.norm(o.tail||[0,-1,-.35]);hr(z0,[.03,.03,.03]);let q=z0;for(let i=1;i<=6;i++){const n=V.add(z0,V.add(V.mul(d,i*.042),V.mul(uh,.035*Math.sin(i*.55)-i*i*.0016)));cone(q,n,[.022,.034,.04,.039,.033,.024][i-1],[.034,.04,.039,.033,.024,.01][i-1],G.hair);q=n}}
+   if(h=='tail'){const z0=H(.088,0,-.07),d=V.norm(o.tail||[0,-1,-.35]);hr(H(.082,0,-.062),[.03,.026,.03]);let q=z0;const R=[.02,.031,.037,.038,.035,.029,.02,.007];for(let i=1;i<8;i++){const n=V.add(z0,V.add(V.mul(d,.19*Math.sin(i/7*1.45)),[0,.05*Math.sin(i/7*Math.PI)-.17*(i/7)**2,0]));cone(q,n,R[i-1],R[i],G.hair);q=n}}
    tag='T';el(at(-.01,0,-.008),[.152,.1,.098]);el(at(-.03,0,-.05),[.13,.085,.085]);for(const s of[1,-1])el(at(.362,s*.06,.046),[.066,.066,.06]);
    const W=Y.fem.wear;if(W=='set'||W=='legs'){el(at(.355,0,0),[.142,.082,.24],G.shirt);for(const s of[1,-1]){cone(at(.4,s*.082,.1),at(.5,s*.088,.02),.02,.017,G.shirt);cone(at(.5,s*.088,.02),at(.4,s*.07,-.11),.017,.02,G.shirt)}}if(W=='set')el(at(-.03,0,0),[.2,.085,.24],G.cloth);if(W=='legs')el(at(-.02,0,0),[.3,.1,.24],G.cloth);if(W=='body'){el(at(.2,0,0),[.19,.235,.24],G.cloth);el(at(-.03,0,0),[.13,.14,.2],G.cloth)}}
   if(Y.face){el(H(-.014,0,.09),[.0095*hs,.019*hs,.0125*hs]);for(const s of[1,-1]){el(H(-.008,s*.074,.0),[.012*hs,.026*hs,.018*hs]);el(H(.012,s*.03,.083-(Y.face>1?0:.003)),Y.face>1?[.0095*hs,.0135*hs,.009*hs]:[.0085*hs,.0055*hs,.007*hs],G.eye)}

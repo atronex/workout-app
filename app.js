@@ -79,6 +79,9 @@ const mapKey = (m, sec = []) => { const k = 'm' + [m, ...[...sec].sort((a, b) =>
 const picOf = e => HAS.has(e.id) ? e.id : e.base && !LIB.has(e.id) && HAS.has(e.base) && exById(e.base)?.equip === e.equip ? e.base : null;
 const thumb = e => picOf(e) ? `<img class="th" src="img/${picOf(e)}.webp" alt="" loading="lazy" width="64" height="64">`
   : `<img class="th ${LOW.has(e.muscle) ? 'lo' : 'hi'}" src="img/${mapKey(e.muscle, e.sec)}-${BACK.has(e.muscle) ? 'b' : 'f'}.webp" alt="" loading="lazy" width="64" height="64">`;
+// In der Trainingsliste zeigt das Bild das Gerät. Ohne eigenes Bild steht es klein neben dem Namen.
+const shortName = e => e.name.replace(/ mit (Scheiben|Steckgewicht)$/, '');
+const extra = e => { const q = { bb: 'Langhantel', db: 'Kurzhantel', cb: 'Kabel', mc: 'Maschine', pl: 'Scheiben' }[e.equip]; return !q || picOf(e) || e.name.toLowerCase().includes(q.toLowerCase()) && shortName(e) === e.name ? '' : q; };
 const figure = e => `<div class="fig">${picOf(e) ? `<img src="img/${picOf(e)}.webp" alt="Darstellung ${esc(e.name)}">` : ''}<div class="maps"><img src="img/${mapKey(e.muscle, e.sec)}-f.webp" alt="Muskeln von vorne"><img src="img/${mapKey(e.muscle, e.sec)}-b.webp" alt="Muskeln von hinten"></div></div>`;
 // Figur zum Antippen: zeigt vorne und hinten, IMAGES.hit ordnet jede Stelle einem Muskel zu
 const bodyPick = cb => `<div class="body ${ui.mus ? 'set' : ''}" id="body">${['f', 'b'].map(v => `<button data-a="tapBody" data-v="${v}" data-cb="${cb}" aria-label="Muskel auf der Figur wählen, ${v === 'f' ? 'Vorderseite' : 'Rückseite'}"><img src="img/${ui.mus ? mapKey(ui.mus) : 'm'}-${v}.webp" alt=""></button>`).join('')}</div>`;
@@ -105,11 +108,11 @@ function vHome() {
     <button class="li" data-a="tpl" data-i="-1"><span class="grow"><b>Eigener Plan</b><small>Selbst zusammenstellen</small></span>${ic2('right')}</button></div>
     <div class="sec row wrap"><button class="btn" data-a="data">Caliber oder Hevy importieren</button><button class="btn" data-a="demo">Mit Beispieldaten ausprobieren</button></div></div>`;
   const items = d ? d.items.filter(i => exById(i.ex)).map(i => ({ i, e: exById(i.ex), g: L.suggest(eff(exById(i.ex)), i, L.historyOf(S.sessions, i.ex)) })) : [];
-  const first = items[0], topW = g => Math.max(0, ...g.sets.map(s => s.w || 0)) || null;
+  const topW = g => Math.max(0, ...g.sets.map(s => s.w || 0)) || null;
   return `<section class="field"><header class="top in"><div><h1>${d ? esc(d.name) : esc(p.name)}</h1><p class="s" style="margin-top:6px">${d ? esc(p.name) : 'Noch keine Tage'}</p></div>${corner()}</header>
-    <div class="in">${first ? gear(first.e, topW(first.g)).replace(/<p class="load.*$/, '') : ''}
-    ${d ? `<ul class="todo num">${items.map(({ i, e, g }) => `<li><span>${esc(e.name)}</span><span class="${g.move === 'up' ? 'up' : ''}">${schemeTxt(i)}${topW(g) ? `, ${kg(topW(g))}` : ''}${g.move === 'up' ? ' ↑' : ''}</span></li>`).join('') || '<li><span>Noch keine Übungen</span></li>'}</ul>
-    <button class="save" data-a="start" data-id="${d.id}">Training starten</button>` : `<button class="save" data-a="editPlan" data-id="${p.id}">Plan bearbeiten</button>`}</div></section>
+    <div class="in">
+    ${d ? `<ul class="todo num">${items.map(({ i, e, g }) => { const w = topW(g), up = g.move === 'up'; return `<li>${thumb(e)}<div class="grow"><b>${esc(shortName(e))}${extra(e) ? ` <small>${extra(e)}</small>` : ''}</b><small>${pl(i.sets, 'Satz', 'Sätze')}, ${i.min === i.max ? i.min : `${i.min}–${i.max}`} Wdh.</small></div>${w ? `<span class="kg ${up ? 'up' : ''}"${up ? ' aria-label="' + kg(w) + ', mehr als letztes Mal"' : ''}>${up ? '↑ ' : ''}${kg(w)}</span>` : ''}</li>`; }).join('') || '<li>Noch keine Übungen</li>'}</ul>
+    <button class="save stick" data-a="start" data-id="${d.id}">Training starten</button>` : `<button class="save" data-a="editPlan" data-id="${p.id}">Plan bearbeiten</button>`}</div></section>
   <div class="in">${demo ? `<p class="note" style="margin-top:16px">Das sind Beispieldaten. <button class="lnk" data-a="demoOff">Beispieldaten entfernen</button></p>` : ''}
   <section class="sec"><h2>Anderer Tag</h2><div class="chips">${p.days.map(x => `<button class="chip" data-a="day" data-id="${x.id}" aria-pressed="${x === d}">${esc(x.name)}</button>`).join('')}<button class="chip" data-a="start" data-id="">Freies Training</button></div></section>
   <section class="sec"><h2>Letzte Trainings</h2>${log.length ? `<div class="list">${log.slice(0, ui.allLog ? 400 : 5).map(s => `<button class="li" data-a="sess" data-id="${esc(s.id)}"><span class="grow"><b>${esc(s.name)}</b><small>${dfmt(s.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</small></span><small class="num">${s.cardio ? cardioTxt(s.cardio) : pl(s.items.reduce((a, i) => a + L.working(i.sets).length, 0), 'Satz', 'Sätze')}</small></button>`).join('')}</div>${log.length > 5 && !ui.allLog ? `<button class="lnk" data-a="allLog">Alle ${log.length} anzeigen</button>` : ''}` : '<p class="s">Noch keine Trainings</p>'}</section><div class="end"></div></div>`;

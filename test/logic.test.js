@@ -81,3 +81,8 @@ test('Sprünge im Verlauf', () => {
   const j = L.jumps(mk([185, 190, 190, 60, 60, 62.5]), 'x'); a.equal(j.length, 1); a.equal(j[0].i, 3); a.equal(j[0].a, 190); a.equal(j[0].b, 60);
   a.equal(L.jumps(mk([50, 52.5, 55, 57.5, 60, 62.5]), 'x').length, 0); a.equal(L.jumps(mk([60, 60, 20, 60, 60]), 'x').length, 0);
 });
+test('Ränge', () => {
+  a.equal(L.tierOf(0).i, 0); a.equal(L.tierOf(1).i, 6); a.equal(L.tierOf(1.34).i, 8); a.equal(L.tierOf(5).i, 14); a.equal(L.tierOf(5).to, null);
+  a.equal(L.expected(98, 'Brust', { kg: 82, sex: 'm', age: 30 }), 98); a.ok(Math.abs(L.expected(98, 'Brust', { kg: 64, sex: 'f' }) - 51) < 2);
+  a.ok(L.expected(98, 'Brust', { kg: 82, sex: 'm', age: 60 }) < 98 * .8); a.equal(L.blend([3, 1, 1.1, .5]), 1.1); a.equal(L.blend([1, 2]), 1.5); a.equal(L.blend([1]), 1);
+});

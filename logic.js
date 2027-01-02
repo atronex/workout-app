@@ -306,6 +306,18 @@
     }
     return out;
   }
-  const api = { jumps, factor: () => 1, isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
+  // ---------- Ränge ----------
+  // 5 Stufen zu je 3 Abschnitten. Wert 1 = Mittelfeld erfahrener Kraftsportler (Gold III).
+  const TIERS = [0, .4, .55, .7, .8, .9, 1, 1.12, 1.23, 1.35, 1.47, 1.58, 1.7, 1.9, 2.1];
+  const tierOf = v => { let i = 0; while (i < 14 && v >= TIERS[i + 1]) i++; return { i, from: TIERS[i], to: TIERS[i + 1] ?? null, part: i === 14 ? 1 : (v - TIERS[i]) / (TIERS[i + 1] - TIERS[i]) }; };
+  const LOWER = new Set(['Quadrizeps', 'Beinbeuger', 'Gesäß', 'Waden']);
+  // Erwartetes 1RM: Kraft wächst mit Körpergewicht^0,67; ab 40 und unter 20 Jahren etwas weniger; ohne Angabe Mittelwert
+  function expected(std, muscle, { kg, sex, age }) {
+    const f = LOWER.has(muscle) ? .7 : .61, a = !age ? 1 : age > 40 ? Math.max(.5, 1 - .012 * (age - 40)) : age < 20 ? Math.max(.7, 1 - .03 * (20 - age)) : 1;
+    return std * (kg / 82) ** .67 * (sex === 'f' ? f : sex === 'm' ? 1 : (1 + f) / 2) * a;
+  }
+  // Wert eines Muskels aus seinen Übungen: mittlerer der besten drei, damit ein Ausreißer nicht entscheidet
+  const blend = a => { const b = [...a].sort((x, y) => y - x).slice(0, 3); return b.length === 2 ? (b[0] + b[1]) / 2 : b[b.length >> 1]; };
+  const api = { TIERS, tierOf, expected, blend, jumps, factor: () => 1, isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof self !== 'undefined' ? self : this);

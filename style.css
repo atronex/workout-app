@@ -146,3 +146,13 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#140
 details summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::-webkit-details-marker{display:none}summary::after{content:'+';margin-left:auto;font-size:22px}[open]>summary::after{content:'−'}
 .tb{width:100%;border-collapse:collapse;font-size:15px}.tb td,.tb th{padding:8px 0;border-top:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}.tb th{font-weight:500;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Ränge */
+.badge{display:block;width:62px;flex:none}.badge.big{width:190px;max-width:60%;margin-inline:auto}.badge text{font-stretch:100%}
+.hero,.lvl{text-align:center;padding:4px 0 26px}.hero h2,.lvl h2{font-size:28px;font-weight:800;font-stretch:112%;margin:8px 0 10px}.hero .badge{margin-inline:auto}.hero>.badge:not(.big){width:150px}
+.rb{display:block;height:8px;border-radius:4px;background:#0002;overflow:hidden;margin-top:7px}.rb i{display:block;height:100%;border-radius:4px}.field .rb{background:#fff2;max-width:280px;margin:0 auto 8px}.lvl .rb{background:var(--soft);max-width:280px;margin:0 auto 8px}
+.rks{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.rk{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--soft);text-align:left}.rk .badge{width:54px}.rk .grow{flex:1}.rk b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}.rk small{display:block;font-size:13px}.rk:disabled{opacity:.6}.rk .rb{height:6px;background:light-dark(#0001,#fff2)}.li .badge{width:54px}
+.lvl{position:relative;overflow:hidden}.lvl .badge{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}.burst{position:absolute;left:50%;top:72px}.burst i{position:absolute;width:10px;height:10px;border-radius:50%;opacity:0;animation:fly 1s .15s ease-out}
+@keyframes pop{0%{transform:scale(.3) rotate(-14deg);opacity:0}100%{transform:none}}@keyframes fly{0%{opacity:1;transform:rotate(var(--a)) translateX(30px)}100%{opacity:0;transform:rotate(var(--a)) translateX(170px)}}
+@media (prefers-reduced-motion:reduce){.lvl .badge,.burst i{animation:none}}
+.li .grow small{display:block}

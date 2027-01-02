@@ -46,3 +46,7 @@ Unter Authentication → Settings → Authorized domains muss die Adresse der Ap
 - Zweimal hintereinander unter der Untergrenze: 10 % leichter.
 - **Ansteigende Sätze** (z. B. 20, 40, 50 kg): Die Aufbausätze bleiben gleich, gesteigert wird nur der Topsatz.
 - Jede Variante einer Übung hat ihre eigene Historie.
+
+## Ränge
+
+Der Reiter Fortschritt zeigt je Muskel einen Rang (Bronze, Silber, Gold, Platin, Diamant mit je drei Abschnitten). Grundlage ist das geschätzte 1RM im Verhältnis zu groben Richtwerten (`STD` in `data.js`), umgerechnet auf Körpergewicht, Geschlecht und Alter (`expected` in `logic.js`). Körperdaten sind freiwillig und liegen im eigenen Dokument `body`.

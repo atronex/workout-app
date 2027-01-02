@@ -2,14 +2,14 @@
    oder der private Bereich des Claude-Kontos, wenn die App als Claude-Artefakt läuft.
 
    Dokumente im Konto: "core" = Übungen, Pläne, Einstellungen; "live" = laufendes Training;
-   "m-JJJJ-MM" = Trainings eines Monats; "meta" = Marke, an der andere Geräte Änderungen erkennen.
+   "body" = Körperdaten und Gewichtsverlauf; "m-JJJJ-MM" = Trainings eines Monats; "meta" = Marke, an der andere Geräte Änderungen erkennen.
 
    Abgleich je Eintrag (ein Training, ein Plan, eine Übung, eine Einstellung), nicht je Dokument:
    S.base merkt sich, wie jeder Eintrag beim letzten Abgleich aussah. Hat ihn nur eine Seite geändert
    oder gelöscht, gilt deren Stand. Uhrzeiten der Geräte spielen dafür keine Rolle. */
 const Store = (() => {
   const KEY = 'workout.v1', SETS = ['plan', 'sound', 'disc', 'restDef', 'sideDef', 'lang', 'exLang'];
-  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', lang: null, exLang: null, sessions: [], base: {}, u: {}, synced: false, account: null });
+  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', lang: null, exLang: null, body: null, bw: {}, sessions: [], base: {}, u: {}, synced: false, account: null });
   let S = blank(), col = null, timer = 0, status = 'local', localOk = true, lastOk = 0, seen = null, why = '', gen = 0, retry = 0, notify = () => {}, chain = Promise.resolve();
   const month = ts => { const d = new Date(ts); return `m-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const clone = x => JSON.parse(JSON.stringify(x));
@@ -19,17 +19,20 @@ const Store = (() => {
   const pack = (id, x) => x.map(i => [id + i.id, i]);
   function localItems() {
     const out = { core: new Map([...pack('ex/', S.ex), ...pack('plans/', S.plans), ...Object.entries(S.exo).map(([k, v]) => ['exo/' + k, v]), ...SETS.map(k => ['set/' + k, S[k] ?? null])]), live: new Map([['live', { cur: S.cur || null, rest: S.cur ? S.rest || null : null }]]) };
+    const b = [...(S.body ? [['set/body', S.body]] : []), ...Object.entries(S.bw).map(([k, v]) => ['bw/' + k, v])]; if (b.length) out.body = new Map(b);
     S.sessions.forEach(s => { if (!s.demo) (out[month(s.start)] ||= new Map()).set(s.id, s); });
     return out;
   }
   function docItems(k, d) {
     if (!d) return new Map();
     if (k === 'live') return new Map([['live', { cur: d.cur || null, rest: d.rest || null }]]);
+    if (k === 'body') return new Map([...(d.body ? [['set/body', d.body]] : []), ...Object.entries(d.bw || {}).map(([a, v]) => ['bw/' + a, v])]);
     if (k !== 'core') return new Map((d.sessions || []).map(s => [s.id, s]));
     return new Map([...pack('ex/', d.ex || []), ...pack('plans/', d.plans || []), ...Object.entries(d.exo || {}).map(([a, v]) => ['exo/' + a, v]), ...SETS.filter(a => a in d).map(a => ['set/' + a, d[a] ?? null])]);
   }
   function toDoc(k, m) {
     if (k === 'live') return m.get('live');
+    if (k === 'body') return { body: m.get('set/body') || null, bw: Object.fromEntries([...m].filter(([i]) => i.startsWith('bw/')).map(([i, v]) => [i.slice(3), v])) };
     if (k !== 'core') return { sessions: [...m.values()].sort((a, b) => a.start - b.start) };
     const d = { ex: [], plans: [], exo: {} };
     for (const [id, v] of m) { const i = id.indexOf('/'), t = id.slice(0, i), n = id.slice(i + 1); if (t === 'exo') d.exo[n] = v; else if (t === 'set') d[n] = v; else d[t].push(v); }
@@ -58,6 +61,7 @@ const Store = (() => {
     const d = toDoc(k, m);
     if (k === 'live') { S.cur = d.cur; S.rest = d.rest; }
     else if (k === 'core') { Object.assign(S, { ex: d.ex, plans: d.plans, exo: d.exo }); SETS.forEach(a => { if (a in d) S[a] = d[a] ?? blank()[a]; }); }
+    else if (k === 'body') { S.body = d.body; S.bw = d.bw; }
     else S.sessions = S.sessions.filter(s => s.demo || month(s.start) !== k).concat(d.sessions);
   }
 

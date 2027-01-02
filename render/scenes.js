@@ -104,8 +104,9 @@ const mat=S=>S.box([0,.012,0],[.34,.012,.98],'frame2',.01),wall=(S,z)=>S.box([0,
 const pose=(f,hot,warm,c)=>()=>{const S=Scene();S.man(f(S));return{S,hot,warm,cam:cam(...c)}},std=[[.1,.08,0],[-.1,.08,0]];
 SC['w-jack']=pose(S=>({pelvis:[0,.9,0],hands:[[.42,1.84,.02],[-.42,1.84,.02]],elbows:[[1,0,0],[-1,0,0]],feet:[[.36,.09,0],[-.36,.09,0]]}),['Schultern','Waden'],['Quadrizeps'],[[0,1,0],14,6]);
 SC['w-circles']=pose(S=>{S.sym(s=>{const p=[];for(let i=0;i<=14;i++){const a=i/16*2*Math.PI;p.push([s*.74,1.41+.17*Math.cos(a),.04+.17*Math.sin(a)])}S.path(p,.009,'blue')});return{pelvis:[0,.94,0],hands:[[.75,1.41,.04],[-.75,1.41,.04]],elbows:[[0,-1,-.3],[0,-1,-.3]],feet:std}},['Schultern'],['Brust','Rücken'],[[0,.95,0],26,8]);
+// ANF: Zahl der Einzelbilder für einen Hinweg (30 je Sekunde)
 // Bewegungen: AN[id](t) mit t von 0 bis 1 ist ein Hinweg, die App spielt ihn vor und zurück. build.py macht daraus einen Bilderbogen
-const AN={},mix=(a,b,t)=>a+(b-a)*t,anim=(n,t)=>{const s=AN[n](t);s.also=[0,.25,.5,.75,1].map(x=>AN[n](x).S);return s}; // anim: gleicher Ausschnitt für alle Bilder
+const AN={},ANF={'w-squat':48,'w-catcow':72},mix=(a,b,t)=>a+(b-a)*t,anim=(n,t)=>{const s=AN[n](t);s.also=[0,.25,.5,.75,1].map(x=>AN[n](x).S);return s}; // anim: gleicher Ausschnitt für alle Bilder
 AN['w-catcow']=t=>pose(S=>{S.box([0,.012,-.3],[.34,.012,.7],'frame2',.01);const K=mix(-2.1,3.3,t),a=.2+K*.225;return{bend:K,nod:mix(-.35,.25,t),pelvis:[0,.5,-.3],up:[0,Math.sin(a),Math.cos(a)],fwd:[0,-Math.cos(a),Math.sin(a)],hands:[[.19,.07,.17],[-.19,.07,.17]],elbows:[[1,0,-.6],[-1,0,-.6]],feet:[[.1,.08,-.74],[-.1,.08,-.74]],knees:[[0,-1,1],[0,-1,1]],toe:[0,-.1,-1]}},['Rücken'],['Bauch'],[[0,.4,-.1],72,16])();
 SC['w-catcow']=()=>AN['w-catcow'](1);
 SC['w-squat']=()=>AN['w-squat'](1);

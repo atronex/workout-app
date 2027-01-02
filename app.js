@@ -182,17 +182,21 @@ async function bakeCv(key) {
   return [col, out];
 }
 async function bake(key) { const [col, out] = await bakeCv(key), b = blobOk && await new Promise(ok => out.toBlob(ok)); return [col, b ? URL.createObjectURL(b) : out.toDataURL()]; }
-// Bewegte Bilder: ein Bogen mit Einzelbildern (5 je Zeile), vor und zurück abgespielt und dazwischen überblendet. Nur der letzte Bogen bleibt im Speicher.
-const ANIM = IMAGES.anim || {}, PACE = { 'w-catcow': 6.5 }, movPic = id => pic(id, ANIM[id] ? 'mov' : ''); // PACE: Sekunden für hin und zurück
+// Bewegte Bilder: 30 Einzelbilder je Sekunde, vor und zurück abgespielt. Je 24 liegen auf einem Bogen (6 Spalten), zugeschnitten auf die Bewegung.
+// IMAGES.anim[id]: [Anzahl, x, y, Breite, Höhe im 440er-Bild]. Nur die zuletzt gezeigte Übung bleibt im Speicher.
+const ANIM = IMAGES.anim || {}, movPic = id => pic(id, ANIM[id] ? 'mov' : '');
 let roll = {};
 async function playMov(el) {
-  const id = el.querySelector('img').dataset.p.split('|')[0], n = ANIM[id]; if (!n || el.querySelector('canvas') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (roll.k !== id + bakeCol) { const k = id + bakeCol; let r; try { r = (await bakeCv(`${id}-a|${id}-am|2200`))[1]; } catch { return; } if (!el.isConnected) return; roll = { k, r }; }
-  const src = roll.r, w = src.width / 5, c = document.createElement('canvas'), g = c.getContext('2d'), T = (PACE[id] || 3.2) * 1000; c.width = c.height = w; let t0 = 0;
-  const put = (i, a) => { g.globalAlpha = a; g.drawImage(src, i % 5 * w, Math.floor(i / 5) * w, w, w, 0, 0, w, w); };
-  const step = t => { if (!el.isConnected) return; t0 ||= t; const p = (1 + Math.cos((t - t0) / T * 2 * Math.PI)) / 2 * (n - 1), i = Math.min(n - 2, Math.floor(p)), f = Math.max(0, Math.min(1, (p - i) * 2 - .5)); // kurz überblenden, damit keine Doppelkanten stehen bleiben
-   
-    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, w); put(i, 1 - f); g.globalCompositeOperation = 'lighter'; put(i + 1, f); if (!c.isConnected) { el.append(c); el.classList.add('on'); } requestAnimationFrame(step); };
+  const id = el.querySelector('img').dataset.p.split('|')[0], A = ANIM[id]; if (!A || el.querySelector('canvas') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const [n, x, y, w, h] = A;
+  if (roll.k !== id + bakeCol) { const k = id + bakeCol, r = []; roll = {}; try { for (let b = 0; b * 24 < n; b++) { r.push((await bakeCv(`${id}-a${b}|${id}-am${b}|9999`))[1]); if (!el.isConnected) return; } } catch { return; } roll = { k, r }; }
+  const sheets = roll.r, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 440; let t0 = 0;
+  const put = (i, a) => { const q = i % 24; g.globalAlpha = a; g.drawImage(sheets[i / 24 | 0], q % 6 * w, (q / 6 | 0) * h, w, h, x, y, w, h); };
+  const step = t => {
+    if (!el.isConnected) return; t0 ||= t; const m = n - 1, p = (t - t0) * .03 % (2 * m), q = p < m ? m - p : p - m, i = Math.min(m - 1, q | 0), f = q - i; // beginnt beim letzten Bild, das zeigt auch das Standbild
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 440, 440); put(i, 1 - f); g.globalCompositeOperation = 'lighter'; put(i + 1, f);
+    if (!c.isConnected) { el.append(c); el.classList.add('on'); } requestAnimationFrame(step);
+  };
   requestAnimationFrame(step);
 }
 async function bakeRun() {

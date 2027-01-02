@@ -5,7 +5,12 @@ const ST={
  C:{name:'Comic',body:'#d69f7c',hot:'#f0382b',warm:'#ffab98',paint:1,bk:.05,shirt:'#f4eff6',shorts:'#45205a',shoe:'#ffcf24',hair:'#5b3424',face:2,head:1.28,slim:1},
  D:{name:'Anatomie',body:'#656874',light:'#c2c5ce',hot:'#f0281c',warm:'#f59b84',mus:1.12,k:.004,bk:.04,thin:.86,thr:'.0055,.0095',head:.98,abs:1,extra:1,anat:1}};
 // Weibliche Figur: schmalere Schultern, breitere Hüfte, weichere Muskeln, Haare zum Zopf
-const STYLES_F={body:'#656874',light:'#b4b7c1',mus:.93,k:.012,thin:.8,slim:.83,fem:1,hair:'#3f424d',shirt:'#c2c5ce',cloth:'#c2c5ce'};
+const F0={body:'#b9bcc6',paint:1,mus:.95,bk:.05,thin:.9,slim:.83,head:.93,thr:'-.001,.016',anat:0,extra:0,hair:'#3f424d'},STYLES_FS={
+ A:{...F0,fem:{hair:'tail',wear:'set'},shirt:'#5a5d69',cloth:'#5a5d69'},
+ B:{...F0,fem:{hair:'bun',wear:'body'},cloth:'#5a5d69'},
+ C:{...F0,fem:{hair:'bob',wear:'legs'},shirt:'#5a5d69',cloth:'#5a5d69'},
+ D:{...F0,fem:{hair:'',wear:''},joints:'#8b8e9a'}};
+let STYLES_F=STYLES_FS.A;
 let STY=ST.D;
 Object.assign(MAT,{cloth:'#45205a',shirt:'#f4eff6',shoe:'#ffffff',hair:'#35232b',eye:'#22102a',joint:'#8d7a98'});for(const k of Object.keys(MAT))if(!MID.includes(k))MID.push(k);
 const Scene0=Scene;
@@ -23,7 +28,13 @@ Scene=function(){const S=Scene0();S.G={cloth:[],shirt:[],shoe:[],hair:[],joint:[
   tag='H';const hd=o.head||[0,0],hs=Y.head||1,ha=K*.62+(o.nod||0),uh=turn(up,ha),fh=turn(f,ha),hc=V.add(at(.56,0,.01),V.add(V.mul(uh,.125+hd[1]+(hs-1)*.09),V.mul(fh,.012+hd[0])));A0=0;cone(at(.46,0,-.014),at(.6,0,.006+hd[0]*.5),.06*Math.min(w,1),.05);
   A0=0;el(V.add(hc,V.mul(uh,.012*hs)),[.073*hs,.088*hs,.09*hs],S.B,sx,uh);el(V.add(V.add(hc,V.mul(uh,-.05*hs)),V.mul(fh,.022*hs)),[.05*hs,.056*hs,.058*hs],S.B,sx,uh);
   const H=(u,s,z)=>V.add(V.add(V.add(hc,V.mul(uh,u*hs)),V.mul(sx,s*hs)),V.mul(fh,z*hs));
-  if(Y.fem){el(H(.026,0,-.016),[.077*hs,.086*hs,.086*hs],G.hair,sx,uh);el(H(.06,0,-.1),[.034,.034,.034],G.hair,sx,uh);const z0=H(.05,0,-.12),d=o.tail||[0,-1,-.35];let q=z0;for(let i=1;i<=4;i++){const n=V.add(z0,V.add(V.mul(V.norm(d),i*.06),V.mul(uh,.02*Math.sin(i*.8))));cone(q,n,.046-.006*i+.006,.046-.006*i,G.hair);q=n}tag='T';el(at(-.005,0,0),[.15,.1,.1]);for(const s of[1,-1])el(at(.36,s*.064,.05),[.07,.068,.064]);el(at(.372,0,0),[.3,.088,.24],G.shirt);el(at(-.03,0,0),[.3,.085,.24],G.cloth)}
+  if(Y.fem){const h=Y.fem.hair,hr=(c,r)=>el(c,r.map(v=>v*hs),G.hair,sx,uh);
+   if(h)hr(H(.03,0,-.02),h=='bob'?[.084,.088,.088]:[.0785,.084,.086]);
+   if(h=='bun'){hr(H(.105,0,-.075),[.044,.042,.044])}
+   if(h=='bob'){hr(H(-.03,0,-.05),[.088,.085,.062]);for(const s of[1,-1])hr(H(-.035,s*.062,-.012),[.026,.075,.05])}
+   if(h=='tail'){const z0=H(.07,0,-.1),d=V.norm(o.tail||[0,-1,-.35]);hr(z0,[.03,.03,.03]);let q=z0;for(let i=1;i<=6;i++){const n=V.add(z0,V.add(V.mul(d,i*.042),V.mul(uh,.035*Math.sin(i*.55)-i*i*.0016)));cone(q,n,[.022,.034,.04,.039,.033,.024][i-1],[.034,.04,.039,.033,.024,.01][i-1],G.hair);q=n}}
+   tag='T';el(at(-.01,0,-.008),[.152,.1,.098]);el(at(-.03,0,-.05),[.13,.085,.085]);for(const s of[1,-1])el(at(.362,s*.06,.046),[.066,.066,.06]);
+   const W=Y.fem.wear;if(W=='set'||W=='legs'){el(at(.355,0,0),[.142,.082,.24],G.shirt);for(const s of[1,-1]){cone(at(.4,s*.082,.1),at(.5,s*.088,.02),.02,.017,G.shirt);cone(at(.5,s*.088,.02),at(.4,s*.07,-.11),.017,.02,G.shirt)}}if(W=='set')el(at(-.03,0,0),[.2,.085,.24],G.cloth);if(W=='legs')el(at(-.02,0,0),[.3,.1,.24],G.cloth);if(W=='body'){el(at(.2,0,0),[.19,.235,.24],G.cloth);el(at(-.03,0,0),[.13,.14,.2],G.cloth)}}
   if(Y.face){el(H(-.014,0,.09),[.0095*hs,.019*hs,.0125*hs]);for(const s of[1,-1]){el(H(-.008,s*.074,.0),[.012*hs,.026*hs,.018*hs]);el(H(.012,s*.03,.083-(Y.face>1?0:.003)),Y.face>1?[.0095*hs,.0135*hs,.009*hs]:[.0085*hs,.0055*hs,.007*hs],G.eye)}
    el(H(.034,0,-.014),[.08*hs,.083*hs,.088*hs],G.hair);if(Y.face>1)el(H(.088,.018,.05),[.05*hs,.026*hs,.04*hs],G.hair)}
   for(const s of[1,-1]){const sh=at(.45,s*.192*w,-.008),hp=at(0,s*(Y.fem?.088:.08),0),T=o.hands[s>0?0:1],E=(o.elbows||[[s,-1,0],[s,-1,0]])[s>0?0:1],F=o.feet[s>0?0:1],K=(o.knees||[[0,0,1],[0,0,1]])[s>0?0:1];A0=0;
@@ -33,13 +44,14 @@ Scene=function(){const S=Scene0();S.G={cloth:[],shirt:[],shoe:[],hair:[],joint:[
    tag='L';cone(at(.0,s*.055,0),hp,.092*w,.084*w);cone(hp,V.mix(hp,kn,.4),.082*w,.073*w);cone(V.mix(hp,kn,.4),kn,.076*w,.05*w);cone(kn,V.mix(kn,an,.3),.049*w,.052*w);cone(V.mix(kn,an,.3),an,.052*w,.031*w);
    const toe=V.norm(V.add(o.toe||[0,-.05,1],V.mul(sx,s*.22))),an2=V.add(an,V.mul(V.norm(V.sub(an,kn)),.03)),ft=(A,g)=>{const q=1/(A===S.B?th_:1);cone(V.add(an2,V.mul(toe,-.035)),V.add(an2,V.mul(toe,.07)),.038*q+g,.035*q+g,A);cone(V.add(an2,V.mul(toe,.07)),V.add(an2,V.mul(toe,.155)),.037*q+g,.029*q+g,A)};ft(S.B,0);if(Y.shoe){ft(G.shoe,.01);cone(an,V.add(an,V.mul(V.norm(V.sub(kn,an)),.045)),.04,.039,G.shoe)}
    const ua=V.norm(V.sub(e,sh)),fl=V.perp(V.sub(wr,e),ua),th=V.norm(V.sub(kn,hp)),kf=V.perp(V.sub(an,kn),th),sk=V.norm(V.sub(an,kn)),cf=V.perp(V.sub(hp,kn),sk),out=V.perp(V.mul(sx,s),th),outS=V.perp(V.mul(sx,s),sk),fa=V.sub(wr,e),on=(a,b,t,d,k)=>V.add(V.mix(a,b,t),V.mul(d,k));
+   if(Y.fem){tag='L';cone(V.mix(hp,kn,.02),V.mix(hp,kn,.5),.098*w,.083*w);el(on(kn,an,.28,cf,.012),[.046,.1,.046],S.B,outS,sk);if(Y.fem.wear=='set')cone(hp,V.mix(hp,kn,.2),.13,.12,G.cloth);if(Y.fem.wear=='legs'){cone(hp,kn,.17,.12,G.cloth);cone(kn,V.mix(kn,an,.86),.12,.07,G.cloth)}}
    if(Y.joints)for(const[c,r]of[[sh,.058],[e,.043],[wr,.033],[kn,.055],[an,.037]])G.joint.push({a:c,b:V.add(c,[0,.0001,0]),ra:r*w+.011,rb:r*w+.011});
    if(Y.shorts){cone(hp,V.mix(hp,kn,.46),.15,.13,G.cloth)}
    if(Y.shirt&&!Y.fem){cone(sh,V.mix(sh,e,.42),.11,.1,G.shirt)}
    M('Nacken',at(.5,s*.072*w,-.03),[.088,.03,.042],V.add(sx,V.mul(up,-s*.45)),up);
    if(Y.extra)M('Nacken',at(.38,s*.035,-.088),[.035,.1,.022],V.add(sx,V.mul(up,s*.3)),up);
-   for(const[u,ww,h]of[[.255,.034,.029],[.193,.034,.029],[.12,.033,.042]])M('Bauch',at(u,s*(Y.fem?.031:.0365),.083-(u<.15?.004:0)-(Y.fem?.006:0)),Y.fem?[.034,h+.006,.018]:[ww,h,.02],sx,up);
-   M('Bauch',at(.165,s*.096*w,.03),[.03,.1,.056],V.add(sx,V.mul(up,s*.15)),up);if(Y.extra&&!Y.fem)for(const q of[0,1,2])M('x',at(.29+q*.035,s*(.125+q*.007),.045),[.02,.02,.034],sx,V.add(up,V.mul(sx,-s*.5)));
+   if(Y.fem){if(s>0)M('Bauch',at(.185,0,.062),[.078,.115,.034],sx,up)}else for(const[u,ww,h]of[[.255,.034,.029],[.193,.034,.029],[.12,.033,.042]])M('Bauch',at(u,s*(Y.fem?.031:.0365),.083-(u<.15?.004:0)-(Y.fem?.006:0)),Y.fem?[.034,h+.006,.018]:[ww,h,.02],sx,up);
+   if(!Y.fem)M('Bauch',at(.165,s*.096*w,.03),[.03,.1,.056],V.add(sx,V.mul(up,s*.15)),up);if(Y.extra&&!Y.fem)for(const q of[0,1,2])M('x',at(.29+q*.035,s*(.125+q*.007),.045),[.02,.02,.034],sx,V.add(up,V.mul(sx,-s*.5)));
    if(!Y.fem)M('Brust',at(.392,s*.078*w,.066),[.088*w,.068,.038],V.add(sx,V.mul(up,s*.24)),up);
    M('Schultern',V.add(sh,V.add(V.mul(sx,s*.014),V.mul(up,.006))),[.09,.062,.066],ua,sx);
    M('Bizeps',on(sh,e,.58,fl,.022),[.092,.034,.036],ua,fl);M('Trizeps',on(sh,e,.5,fl,-.024),[.108,.037,.04],ua,fl);

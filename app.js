@@ -61,7 +61,8 @@ function mkItem(ex, sch) {
 
 // ---------- Aussehen ----------
 // Vier abgestimmte Grundfarben über data-tone (style.css). Jede andere Farbe und der Akzent sind frei wählbar; passende Töne und lesbare Schrift rechnet die App selbst aus.
-const TONES = { violet: [tr('Violett'), '#32143f'], blue: [tr('Blau'), '#123258'], green: [tr('Grün'), '#14402e'], graphite: [tr('Graphit'), '#26272c'] }, GO = '#ffcf24', ACCENTS = ['#ffcf24', '#ff8a3d', '#ff5c5c', '#ff7ac0', '#a78bfa', '#4da3ff', '#2dd4bf', '#7ddc5a'];
+const TONES = { violet: [tr('Violett'), '#32143f'], blue: [tr('Blau'), '#123258'], green: [tr('Grün'), '#14402e'], graphite: [tr('Graphit'), '#26272c'] }, GO = '#ffcf24', ACCENTS = ['#ffcf24', '#ff8a3d', '#ff5c5c', '#ff7ac0', '#a78bfa', '#4da3ff', '#3fd3ff', '#2dd4bf', '#7ddc5a', '#c8f04a', '#f2f3f7'],
+  BASES = ['#ffcf24', '#ff8a3d', '#ff5c5c', '#ff7ac0', '#a78bfa', '#4da3ff', '#2dd4bf']; // je 11 Farben, das zwölfte Feld ist die freie Wahl
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), lum = h => { const [a, b, c] = rgb(h).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * a + .7152 * b + .0722 * c; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
 const blendTo = (h, t, k) => '#' + rgb(h).map((v, i) => Math.round(v + (rgb(t)[i] - v) * k).toString(16).padStart(2, '0')).join('');
@@ -86,14 +87,14 @@ function look() {
   for (const [k, v] of Object.entries({ go, goink: ink, gof: readable(c, field, 4.5), gol: readable(c, '#ffffff', 4.5), god: readable(c, '#1c1c20', 4.5), mus: go })) d.style.setProperty('--' + k, v);
   retint(go);
 }
-const lookVal = k => S[k] || { theme: 'auto', tone: 'violet', accent: GO }[k], isOwn = k => isHex(lookVal(k)) && !ACCENTS.includes(lookVal(k));
+const lookVal = k => S[k] || { theme: 'auto', tone: 'violet', accent: GO }[k], isOwn = k => isHex(lookVal(k)) && !(k === 'tone' ? BASES : ACCENTS).includes(lookVal(k));
 const swatch = (k, v, c, t) => `<button class="sw" data-a="look" data-k="${k}" data-v="${v}" style="--c:${c}" aria-pressed="${lookVal(k) === v}" aria-label="${t}"></button>`;
 const ownSwatch = k => `<label class="sw own" data-k="${k}" style="--c:${isOwn(k) ? k === 'tone' ? fieldNow() : lookVal(k) : 'transparent'}" aria-pressed="${isOwn(k)}"><input type="color" data-c="colour" data-k="${k}" value="${isHex(lookVal(k)) ? lookVal(k) : fieldNow()}" aria-label="${tr('Eigene Farbe wählen')}"></label>`;
 function lookSec() {
   return `<section class="sec"><h2>${tr('Aussehen')}</h2><div class="stack">
     <div class="seg" role="group" aria-label="${tr('Hell oder dunkel')}">${Object.entries({ auto: tr('Automatisch'), light: tr('Hell'), dark: tr('Dunkel') }).map(([k, t]) => `<button data-a="look" data-k="theme" data-v="${k}" aria-pressed="${(S.theme || 'auto') === k}">${t}</button>`).join('')}</div>
     <div class="demo">${pic('press-inc-pl', 'th')}<span class="grow"><b>${tr('Brustpresse schräg')}</b><small>3 × 8</small></span><b class="num" style="color:var(--gof)">↑ 50 kg</b></div>
-    <div><p class="lab">${tr('Grundfarbe')}</p><div class="sws">${[...Object.entries(TONES).map(([k, [t, f]]) => swatch('tone', k, f, t)), ...ACCENTS.map(x => swatch('tone', x, baseOf(x), `${tr('Grundfarbe')} ${x}`)), ownSwatch('tone')].join('')}</div></div>
+    <div><p class="lab">${tr('Grundfarbe')}</p><div class="sws">${[...Object.entries(TONES).map(([k, [t, f]]) => swatch('tone', k, f, t)), ...BASES.map(x => swatch('tone', x, baseOf(x), `${tr('Grundfarbe')} ${x}`)), ownSwatch('tone')].join('')}</div></div>
     <div><p class="lab">${tr('Akzentfarbe')}</p><div class="sws">${[...ACCENTS.map(x => swatch('accent', x, x, `${tr('Akzentfarbe')} ${x}`)), ownSwatch('accent')].join('')}</div></div></div></section>`;
 }
 const paintLook = () => { look(); document.querySelectorAll('[data-a=look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === lookVal(b.dataset.k))); document.querySelectorAll('.sw.own').forEach(o => { const k = o.dataset.k; o.setAttribute('aria-pressed', isOwn(k)); o.style.setProperty('--c', isOwn(k) ? k === 'tone' ? fieldNow() : lookVal(k) : 'transparent'); }); };
@@ -681,7 +682,7 @@ function render(keep) {
   page.scrollTop = keep ? y : 0;
   const lv = $('#live'); lv.hidden = !S.cur || ui.tab === 'train'; if (S.cur) lv.innerHTML = `<span class="grow"><small>${tr('Training läuft')}</small><b>${esc(S.cur.name)}</b></span><span>${tr('Zurück zum Training')}</span>`;
   paintNav();
-  if (!keep) { const o = ['train', 'ex', 'plans', 'prog', 'profile'], a = o.indexOf(lastTab), b = o.indexOf(ui.tab), k = lastTab && a >= 0 && b >= 0 ? Math.sign(b - a) : 0; if (lastTab) enter(m.querySelectorAll(':scope .in'), k * 22, k ? 0 : 8); } lastTab = ui.tab;
+  if (!keep) { const o = ['train', 'ex', 'plans', 'prog', 'profile'], a = o.indexOf(lastTab), b = o.indexOf(ui.tab), k = lastTab && a >= 0 && b >= 0 ? Math.sign(b - a) : 0; if (lastTab) enter([...m.querySelectorAll(':scope .in')].flatMap(x => x.querySelector('.stick') ? [...x.children].filter(y => !y.matches('.stick')) : [x]), k * 22, k ? 0 : 8); } lastTab = ui.tab;
   if (ui.tab === 'prog') { rs.disconnect(); if ($('#plot')) rs.observe($('#plot')); drawPlot(); }
   const c = $('#exs [aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - 16;
   tick(); wake();

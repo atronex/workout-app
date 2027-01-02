@@ -3,7 +3,7 @@ const ST={
  A:{name:'Athlet',thr:'.006,.012',body:'#c08d6e',hot:'#e8281e',warm:'#f0836c',mus:.9,k:.03,bk:.05,shorts:'#45205a',shoe:'#f2ecf5',hair:'#35232b',face:1,head:1,abs:1},
  B:{name:'Puppe',body:'#b4abba',hot:'#f0382b',warm:'#f3a796',paint:1,bk:.06,head:.96,slim:.9},
  C:{name:'Comic',body:'#d69f7c',hot:'#f0382b',warm:'#ffab98',paint:1,bk:.05,shirt:'#f4eff6',shorts:'#45205a',shoe:'#ffcf24',hair:'#5b3424',face:2,head:1.28,slim:1},
- D:{name:'Anatomie',body:'#77638a',light:'#cdbfd6',hot:'#f0281c',warm:'#f59b84',mus:1.12,k:.004,bk:.04,thin:.86,thr:'.0055,.0095',head:.98,abs:1,extra:1,anat:1}};
+ D:{name:'Anatomie',body:'#656874',light:'#c2c5ce',hot:'#f0281c',warm:'#f59b84',mus:1.12,k:.004,bk:.04,thin:.86,thr:'.0055,.0095',head:.98,abs:1,extra:1,anat:1}};
 let STY=ST.D;
 Object.assign(MAT,{cloth:'#45205a',shirt:'#f4eff6',shoe:'#ffffff',hair:'#35232b',eye:'#22102a',joint:'#8d7a98'});for(const k of Object.keys(MAT))if(!MID.includes(k))MID.push(k);
 const Scene0=Scene;

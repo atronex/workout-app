@@ -59,6 +59,30 @@ function mkItem(ex, sch) {
   return { ex, ...(two(e) ? { side: modeOf(e) } : {}), sch: { ...sch }, why: g.why, move: g.move, note: '', sets: g.sets.map(s => ({ ...s, p: s.w, q: s.r, t: 'n', done: false })) };
 }
 
+// ---------- Aussehen ----------
+// Grundfarbe über data-tone (style.css), Akzent frei wählbar. Schrift und Abstand zum Hintergrund rechnet die App selbst aus.
+const TONES = { violet: [tr('Violett'), '#32143f'], blue: [tr('Blau'), '#123258'], green: [tr('Grün'), '#14402e'], graphite: [tr('Graphit'), '#26272c'] }, GO = '#ffcf24', ACCENTS = ['#ffcf24', '#ff8a3d', '#ff5c5c', '#ff7ac0', '#a78bfa', '#4da3ff', '#2dd4bf', '#7ddc5a'];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), lum = h => { const [a, b, c] = rgb(h).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * a + .7152 * b + .0722 * c; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+const blendTo = (h, t, k) => '#' + rgb(h).map((v, i) => Math.round(v + (rgb(t)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+const readable = (c, bg, min) => { const t = lum(bg) > .4 ? '#000000' : '#ffffff'; for (let k = 0; k <= 1; k += .05) { const x = blendTo(c, t, k); if (contrast(x, bg) >= min) return x; } return t; };
+function look() {
+  const d = document.documentElement, tone = TONES[S.tone] ? S.tone : 'violet', c = /^#[0-9a-f]{6}$/i.test(S.accent || '') ? S.accent : GO, field = TONES[tone][1], go = readable(c, field, 2.2);
+  if (S.theme === 'light' || S.theme === 'dark') d.dataset.theme = S.theme; else delete d.dataset.theme;
+  d.dataset.tone = tone; const ink = contrast('#16161a', go) >= contrast('#ffffff', go) ? '#16161a' : '#ffffff';
+  for (const [k, v] of Object.entries({ go, goink: ink, gof: readable(c, field, 4.5), gol: readable(c, '#ffffff', 4.5), god: readable(c, '#1c1c20', 4.5), mus: go })) d.style.setProperty('--' + k, v);
+}
+look();
+function lookSec() {
+  const a = S.accent || GO, own = !ACCENTS.includes(a);
+  return `<section class="sec"><h2>${tr('Aussehen')}</h2><div class="stack">
+    <div class="seg" role="group" aria-label="${tr('Hell oder dunkel')}">${Object.entries({ auto: tr('Automatisch'), light: tr('Hell'), dark: tr('Dunkel') }).map(([k, t]) => `<button data-a="look" data-k="theme" data-v="${k}" aria-pressed="${(S.theme || 'auto') === k}">${t}</button>`).join('')}</div>
+    <div class="demo">${pic('press-inc-pl', 'th')}<span class="grow"><b>${tr('Brustpresse schräg')}</b><small>3 × 8</small></span><b class="num" style="color:var(--gof)">↑ 50 kg</b></div>
+    <div><p class="lab">${tr('Grundfarbe')}</p><div class="sws">${Object.entries(TONES).map(([k, [t, c]]) => `<button class="sw" data-a="look" data-k="tone" data-v="${k}" style="--c:${c}" aria-pressed="${(S.tone || 'violet') === k}" aria-label="${t}"></button>`).join('')}</div></div>
+    <div><p class="lab">${tr('Akzentfarbe')}</p><div class="sws">${ACCENTS.map(c => `<button class="sw" data-a="look" data-k="accent" data-v="${c}" style="--c:${c}" aria-pressed="${a === c}" aria-label="${tr('Akzentfarbe')} ${c}"></button>`).join('')}<label class="sw own" style="--c:${own ? a : 'transparent'}" aria-pressed="${own}"><input type="color" data-c="accent" value="${a}" aria-label="${tr('Eigene Farbe wählen')}"></label></div></div></div></section>`;
+}
+const paintLook = () => { look(); document.querySelectorAll('[data-a=look]').forEach(b => { const { k, v } = b.dataset; b.setAttribute('aria-pressed', v === (S[k] || { theme: 'auto', tone: 'violet', accent: GO }[k])); }); const o = $('.sw.own'); if (o) { const own = S.accent && !ACCENTS.includes(S.accent); o.setAttribute('aria-pressed', !!own); o.style.setProperty('--c', own ? S.accent : 'transparent'); } };
+
 // ---------- Gerät zeichnen ----------
 // Geräte mit Scheiben: gerendertes Gerät (render/gear.js), die Scheiben werden auf beide Dorne gezeichnet.
 // IMAGES.gear: je Seite (hintere zuerst) Anfang des Dorns o und Bildpunkte je Meter entlang a (Dorn), y (hoch), z (vor).
@@ -66,7 +90,7 @@ const GEARS = { 'calf-45': 'legpress-45' }, BYMUS = { Brust: 'press-pl', Schulte
 const gearOf = e => [e.id, e.base].map(i => GEARS[i] || i).find(i => IMAGES.gear[i]) || BYMUS[e.muscle];
 const DISC = { 25: [.225, .05], 20: [.225, .045], 15: [.2, .04], 10: [.17, .035], 5: [.13, .025], 2.5: [.105, .02], 1.25: [.085, .015] };
 function loaded(id, out) {
-  const rod = '#e4dde9', len = out.reduce((a, q) => a + DISC[q][1] + .004, 0), k = Math.min(1, .3 / (len || 1)), n1 = x => x.toFixed(1);
+  const rod = '#dfe1e6', len = out.reduce((a, q) => a + DISC[q][1] + .004, 0), k = Math.min(1, .3 / (len || 1)), n1 = x => x.toFixed(1);
   const side = (g, near) => {
     const at = d => [g.o[0] + g.a[0] * d, g.o[1] + g.a[1] * d], lw = n1(Math.hypot(...g.y) * .046), line = (a, b) => `<path d="M${at(a).map(n1)}L${at(b).map(n1)}" stroke="${rod}" stroke-width="${lw}" stroke-linecap="round"/>`;
     const disc = (d, r, fill, more = '') => `<circle r="${r}" fill="${fill}" ${more} transform="matrix(${[...g.z, ...g.y, ...at(d)].map(n1).join(' ')})"/>`;
@@ -82,49 +106,51 @@ function loaded(id, out) {
 function stack(e, w) {
   const real = grid(e), n = real ? Math.min(40, Math.round((e.max - e.min) / e.step) + 1) : 12, h = 138 / n, max = Math.max(100, (w || 0) * 1.25);
   const on = !w ? 0 : Math.max(1, Math.min(n, Math.round(real ? (w - e.min) / (e.max - e.min) * (n - 1) + 1 : w / max * n))), y = i => 8 + i * h, tx = (X, Y, t, c, more = '') => `<text x="${X}" y="${Y.toFixed(1)}" fill="${c}" ${more}>${t}</text>`;
-  let b = '<rect x="106" y="0" width="8" height="9" fill="#cdbfd3"/>';
-  for (let i = 0; i < n; i++) b += `<rect x="50" y="${y(i).toFixed(1)}" width="120" height="${(h - Math.min(2, h * .25)).toFixed(1)}" rx="${Math.min(2, h / 4).toFixed(1)}" fill="${i < on ? '#fff' : '#5f3a6a'}"/>`;
-  if (on) { const Y = y(on - 1) + h / 2 - .5; b += `<rect x="156" y="${(Y - 2.5).toFixed(1)}" width="34" height="5" rx="2.5" fill="#ffcf24"/><circle cx="192" cy="${Y.toFixed(1)}" r="7" fill="#ffcf24"/>` + tx(204, Y + 5.5, fmt(w), '#ffcf24', 'font-weight="700" font-size="16"'); }
-  if (real) b += tx(42, 18, fmt(e.min), '#d3bcdc', 'text-anchor="end" font-size="13"') + tx(42, 145, fmt(e.max), '#d3bcdc', 'text-anchor="end" font-size="13"');
-  const pic = picOf(e);
-  return `<div class="gm">${pic ? `<img src="img/${pic}.webp" alt="">` : ''}<svg viewBox="0 0 250 150" aria-hidden="true">${b}</svg></div>` + (e.id ? `<button class="load num lnk" data-a="exEdit" data-id="${esc(e.id)}">${real ? `${fmt(e.min)}–${kg(e.max)}${tr(', Schritt')} ${kg(e.step)}` : tr('Kleinstes und größtes Gewicht einstellen')}</button>` : '<p class="load"></p>');
+  let b = '<rect x="106" y="0" width="8" height="9" fill="#c9cbd2"/>';
+  for (let i = 0; i < n; i++) b += `<rect x="50" y="${y(i).toFixed(1)}" width="120" height="${(h - Math.min(2, h * .25)).toFixed(1)}" rx="${Math.min(2, h / 4).toFixed(1)}" fill="${i < on ? '#fff' : 'var(--off)'}"/>`;
+  if (on) { const Y = y(on - 1) + h / 2 - .5; b += `<rect x="156" y="${(Y - 2.5).toFixed(1)}" width="34" height="5" rx="2.5" fill="var(--gof)"/><circle cx="192" cy="${Y.toFixed(1)}" r="7" fill="var(--gof)"/>` + tx(204, Y + 5.5, fmt(w), 'var(--gof)', 'font-weight="700" font-size="16"'); }
+  if (real) b += tx(42, 18, fmt(e.min), 'var(--on2)', 'text-anchor="end" font-size="13"') + tx(42, 145, fmt(e.max), 'var(--on2)', 'text-anchor="end" font-size="13"');
+  const p = picOf(e);
+  return `<div class="gm">${p ? pic(p) : ''}<svg viewBox="0 0 250 150" aria-hidden="true">${b}</svg></div>` + (e.id ? `<button class="load num lnk" data-a="exEdit" data-id="${esc(e.id)}">${real ? `${fmt(e.min)}–${kg(e.max)}${tr(', Schritt')} ${kg(e.step)}` : tr('Kleinstes und größtes Gewicht einstellen')}</button>` : '<p class="load"></p>');
 }
-const PL = { 25: ['#e5382f', 16, 124], 20: ['#3b7cf0', 15, 124], 15: ['#ffcf24', 13, 112], 10: ['#2fae6b', 12, 98], 5: ['#fff', 9, 74], 2.5: ['#e5382f', 7, 56], 1.25: ['#cdbfd3', 6, 44] };
+const PL = { 25: ['#e5382f', 16, 124], 20: ['#3b7cf0', 15, 124], 15: ['#ffcf24', 13, 112], 10: ['#2fae6b', 12, 98], 5: ['#fff', 9, 74], 2.5: ['#e5382f', 7, 56], 1.25: ['#c9cbd2', 6, 44] };
 function gear(ex, w, side = ex && modeOf(ex)) {
-  const st = '#cdbfd3', svg = (b, t) => `<svg class="gear" viewBox="0 0 360 130" aria-hidden="true">${b}</svg><p class="load num">${t}</p>`;
+  const st = '#c9cbd2', svg = (b, t) => `<svg class="gear" viewBox="0 0 360 130" aria-hidden="true">${b}</svg><p class="load num">${t}</p>`;
   if (!ex) return '';
   if (ex.equip === 'pl' && gearOf(ex)) { const p = L.plates((w || 0) * (two(ex) && side ? 2 : 1), ex.bar ?? 0, S.disc); return loaded(gearOf(ex), p.out) + `<p class="load num">${p.out.length ? `${tr('Pro Seite')} ${p.out.map(fmt).join(' + ')}${p.rest > 0 ? `, ${kg(p.rest)} ${tr('nicht ladbar')}` : ''}` : ''}</p>`; }
   if (isStack(ex)) return stack(ex, w);
   if (ex.equip === 'bb' || ex.equip === 'pl' || ex.equip === 'ot') {
     const bar = ex.equip === 'ot' ? 0 : ex.bar ?? 20, p = L.plates((two(ex) && side ? (w || 0) * 2 : w) ?? bar, bar, S.disc), tot = p.out.reduce((a, x) => a + PL[x][1] + 2, 0), k = Math.min(1, 92 / (tot || 1));
-    let x = 250, b = `<rect x="6" y="61" width="348" height="8" rx="3" fill="${st}"/><rect x="118" y="62.5" width="124" height="5" fill="#a893b1"/><rect x="242" y="54" width="7" height="22" rx="2" fill="${st}"/><rect x="111" y="54" width="7" height="22" rx="2" fill="${st}"/>`;
+    let x = 250, b = `<rect x="6" y="61" width="348" height="8" rx="3" fill="${st}"/><rect x="118" y="62.5" width="124" height="5" fill="#9fa2ac"/><rect x="242" y="54" width="7" height="22" rx="2" fill="${st}"/><rect x="111" y="54" width="7" height="22" rx="2" fill="${st}"/>`;
     for (const q of p.out) { const [c, pw, h] = PL[q], W = pw * k; for (const X of [x, 360 - x - W]) b += `<rect x="${X}" y="${65 - h / 2}" width="${W}" height="${h}" rx="3" fill="${c}"/><rect x="${X + W * .62}" y="${65 - h / 2 + 3}" width="${W * .2}" height="${h - 6}" fill="#0003"/>`; x += W + 2 * k; }
     return svg(b, ex.equip === 'ot' || (!bar && !w) ? '' : w == null ? `${tr('Stange')} ${kg(bar)}` : p.rest < 0 ? `${tr('Leichter als die Stange (')}${kg(bar)})` : p.out.length ? `${tr('Pro Seite')} ${p.out.map(fmt).join(' + ')}${p.rest ? `, ${kg(p.rest)} ${tr('nicht ladbar')}` : ''}` : `${tr('Nur die Stange,')} ${kg(bar)}`);
   }
   if (ex.equip === 'bw') {
     let b = `<rect x="40" y="4" width="280" height="8" rx="3" fill="${st}"/>`;
-    for (const x of [120, 240]) b += `<path d="M${x} 12V70" stroke="#a893b1" stroke-width="6"/><circle cx="${x}" cy="92" r="23" fill="none" stroke="#fff" stroke-width="8"/>`;
-    if (w) { const c = [...S.disc].sort((a, b) => b - a).find(p => w >= p) || 1.25, R = PL[c][2] * .36; b += `<path d="M180 12V${86 - R}" stroke="${st}" stroke-width="3" stroke-dasharray="6 3"/><circle cx="180" cy="86" r="${R}" fill="${PL[c][0]}"/><circle cx="180" cy="86" r="5" fill="#32143f"/>`; }
+    for (const x of [120, 240]) b += `<path d="M${x} 12V70" stroke="#9fa2ac" stroke-width="6"/><circle cx="${x}" cy="92" r="23" fill="none" stroke="#fff" stroke-width="8"/>`;
+    if (w) { const c = [...S.disc].sort((a, b) => b - a).find(p => w >= p) || 1.25, R = PL[c][2] * .36; b += `<path d="M180 12V${86 - R}" stroke="${st}" stroke-width="3" stroke-dasharray="6 3"/><circle cx="180" cy="86" r="${R}" fill="${PL[c][0]}"/><circle cx="180" cy="86" r="5" fill="#26272c"/>`; }
     return svg(b, w ? `${tr('Körpergewicht plus')} ${kg(w)}` : tr('Nur Körpergewicht'));
   }
   if (ex.equip === 'db' && !side && w) w /= 2;
-  const h = 34 + Math.min(56, (w || 0) * 1.3), one = (x, y) => `<rect x="${x + 30}" y="${y - 6}" width="70" height="12" fill="#a893b1"/>` + [x, x + 92].map(X => `<rect x="${X}" y="${y - h / 2}" width="38" height="${h}" rx="7" fill="${st}"/><rect x="${X + 24}" y="${y - h / 2 + 4}" width="8" height="${h - 8}" fill="#0002"/>`).join('');
+  const h = 34 + Math.min(56, (w || 0) * 1.3), one = (x, y) => `<rect x="${x + 30}" y="${y - 6}" width="70" height="12" fill="#9fa2ac"/>` + [x, x + 92].map(X => `<rect x="${X}" y="${y - h / 2}" width="38" height="${h}" rx="7" fill="${st}"/><rect x="${X + 24}" y="${y - h / 2 + 4}" width="8" height="${h - 8}" fill="#0002"/>`).join('');
   return svg(one(32, 65) + one(198, 65), !w ? '' : side ? `${tr('Zusammen')} ${kg(w * 2)}` : `${tr('Je Hantel')} ${kg(w)}`);
 }
 
 // ---------- Bilder ----------
 // Übungen mit eigenem Bild zeigen das Gerät, alle anderen die Figur mit markierten Muskeln.
+// Jedes Bild ist neutral grau und freigestellt; die Muskeln liegen als eigene Ebene darüber und bekommen die Akzentfarbe (--mus).
 const HAS = new Set(IMAGES.ex), MAPS = new Set(IMAGES.maps), LOW = new Set(['Quadrizeps', 'Beinbeuger', 'Gesäß', 'Waden']), BACK = new Set(['Rücken', 'Trizeps', 'Beinbeuger', 'Gesäß', 'Waden']);
-const mapKey = (m, sec = []) => { const k = 'm' + [m, ...[...sec].sort((a, b) => MUSCLES.indexOf(a) - MUSCLES.indexOf(b))].map(x => MUSCLES.indexOf(x)).join('-'); return MAPS.has(k) ? k : MAPS.has('m' + MUSCLES.indexOf(m)) ? 'm' + MUSCLES.indexOf(m) : 'm'; };
+const layer = (n, o = 1) => `<i style="--m:url('img/${n}.webp')${o < 1 ? `;opacity:${o}` : ''}"></i>`;
+const pic = (id, cls = '', alt = '', lazy = '') => `<span class="pic ${cls}"><img src="img/${id}.webp" alt="${alt}"${lazy}>${layer(id + '-m')}</span>`;
+const mapPic = (v, m, sec = [], cls = '', alt = '', lazy = '') => `<span class="pic ${cls}"><img src="img/m-${v}.webp" alt="${alt}"${lazy}>${[...new Set([m, ...sec])].map((x, i) => [`m${MUSCLES.indexOf(x)}-${v}`, i]).filter(([k]) => MAPS.has(k)).map(([k, i]) => layer(k, i ? .5 : 1)).join('')}</span>`;
 const picOf = e => HAS.has(e.id) ? e.id : e.base && !LIB.has(e.id) && HAS.has(e.base) && exById(e.base)?.equip === e.equip ? e.base : null;
-const thumb = e => picOf(e) ? `<img class="th" src="img/${picOf(e)}.webp" alt="" loading="lazy" width="64" height="64">`
-  : `<img class="th ${LOW.has(e.muscle) ? 'lo' : 'hi'}" src="img/${mapKey(e.muscle, e.sec)}-${BACK.has(e.muscle) ? 'b' : 'f'}.webp" alt="" loading="lazy" width="64" height="64">`;
+const thumb = e => picOf(e) ? pic(picOf(e), 'th', '', ' loading="lazy"') : mapPic(BACK.has(e.muscle) ? 'b' : 'f', e.muscle, e.sec, 'th ' + (LOW.has(e.muscle) ? 'lo' : 'hi'), '', ' loading="lazy"');
 // In der Trainingsliste zeigt das Bild das Gerät. Ohne eigenes Bild steht es klein neben dem Namen.
 const shortName = e => e.name.replace(/ \((Scheiben|Plates|Machine|Barbell|Dumbbell|Cable)\)$/, '');
 const extra = e => { const q = { bb: tr('Langhantel'), db: tr('Kurzhantel'), cb: tr('Kabel'), mc: tr('Maschine'), pl: tr('Scheiben') }[e.equip]; return !q || picOf(e) || shortName(e) === e.name && e.name.toLowerCase().includes(q.toLowerCase()) ? '' : q; };
-const figure = e => `<div class="fig">${picOf(e) ? `<img src="img/${picOf(e)}.webp" alt="${esc(e.name)}">` : ''}<div class="maps"><img src="img/${mapKey(e.muscle, e.sec)}-f.webp" alt="${tr('Muskeln von vorne')}"><img src="img/${mapKey(e.muscle, e.sec)}-b.webp" alt="${tr('Muskeln von hinten')}"></div></div>`;
+const figure = e => `<div class="fig">${picOf(e) ? pic(picOf(e), 'big', esc(e.name)) : ''}<div class="maps">${mapPic('f', e.muscle, e.sec, '', tr('Muskeln von vorne'))}${mapPic('b', e.muscle, e.sec, '', tr('Muskeln von hinten'))}</div></div>`;
 // Figur zum Antippen: zeigt vorne und hinten, IMAGES.hit ordnet jede Stelle einem Muskel zu
-const bodyPick = cb => `<div class="body ${ui.mus ? 'set' : ''}" id="body">${['f', 'b'].map(v => `<button data-a="tapBody" data-v="${v}" data-cb="${cb}" aria-label="${tr('Muskel auf der Figur wählen,')} ${v === 'f' ? tr('Vorderseite') : tr('Rückseite')}"><img src="img/${ui.mus ? mapKey(ui.mus) : 'm'}-${v}.webp" alt=""></button>`).join('')}</div>`;
+const bodyPick = cb => `<div class="body ${ui.mus ? 'set' : ''}" id="body">${['f', 'b'].map(v => `<button data-a="tapBody" data-v="${v}" data-cb="${cb}" aria-label="${tr('Muskel auf der Figur wählen,')} ${v === 'f' ? tr('Vorderseite') : tr('Rückseite')}">${mapPic(v, ui.mus)}</button>`).join('')}</div>`;
 
 // ---------- Bausteine ----------
 const I = {
@@ -189,7 +215,7 @@ const curItem = () => S.cur?.items[S.cur.i], curSet = () => curItem()?.sets[S.cu
 const itemDone = it => it.sets.length > 0 && it.sets.every(s => s.done);
 function vWork() {
   const c = S.cur, it = curItem(), all = c.items.length && c.items.every(itemDone);
-  const top = `<div class="row" style="padding-top:calc(8px + var(--edge,0px) + env(safe-area-inset-top,0px))"><span class="grow"><b>${esc(c.name)}</b> <span class="s num" id="clock"></span></span><button class="btn" style="background:#46234f;color:#fff" data-a="finish">${untouched(c) ? tr('Zurück') : tr('Beenden')}</button></div>
+  const top = `<div class="row" style="padding-top:calc(8px + var(--edge,0px) + env(safe-area-inset-top,0px))"><span class="grow"><b>${esc(c.name)}</b> <span class="s num" id="clock"></span></span><button class="btn" style="background:var(--step);color:#fff" data-a="finish">${untouched(c) ? tr('Zurück') : tr('Beenden')}</button></div>
     <div class="chips" id="exs" data-sort="work">${c.items.map((x, i) => `<button class="chip ${itemDone(x) ? 'done' : ''}" data-a="goEx" data-i="${i}" ${i === c.i ? 'aria-current="true"' : ''}>${esc(exById(x.ex) ? shortName(exById(x.ex)) : exName(x.ex))}</button>`).join('')}<button class="chip" data-a="addEx">${tr('+ Übung')}</button></div>`;
   if (!it) return `<section class="field"><div class="in">${top}<h1 style="padding-block:40px 20px">${tr('Füge deine erste Übung hinzu')}</h1><button class="save" data-a="addEx">${tr('Übung auswählen')}</button></div></section>`;
   const ex = exById(it.ex) || { name: tr('Gelöschte Übung'), equip: 'ot', step: 2.5 }, s = curSet(), prev = L.historyOf(S.sessions, it.ex)[0], n = it.sets.filter((x, i) => x.t !== 'w' && i <= c.k).length;
@@ -260,9 +286,9 @@ const TIER = [[tr('Bronze'), '#e0a06a', '#a8632f'], [tr('Silber'), '#dfe5ec', '#
 const rankName = i => `${TIER[i / 3 | 0][0]} ${['III', 'II', 'I'][i % 3]}`;
 // Abzeichen: Sechseck auf einer Langhantel, je Stufe eine Scheibe mehr
 function badge(i, cls = '') {
-  const t = i == null ? -1 : i / 3 | 0, [, a, b] = TIER[t] || [0, '#8f7c98', '#5f4b69'], id = 'bg' + (i ?? 'x'); let p = '';
+  const t = i == null ? -1 : i / 3 | 0, [, a, b] = TIER[t] || [0, '#9a9ca6', '#63656f'], id = 'bg' + (i ?? 'x'); let p = '';
   for (let k = 0; k <= t; k++) { const h = 62 - k * 9, x = 34 - k * 7; p += `<rect x="${x - 6}" y="${55 - h / 2}" width="6" height="${h}" rx="2"/><rect x="${140 - x}" y="${55 - h / 2}" width="6" height="${h}" rx="2"/>`; }
-  return `<svg class="badge ${cls}" viewBox="0 0 140 110" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect x="2" y="52" width="136" height="6" rx="3" fill="#cdbfd3"/><g fill="${b}">${p}</g>
+  return `<svg class="badge ${cls}" viewBox="0 0 140 110" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect x="2" y="52" width="136" height="6" rx="3" fill="#c9cbd2"/><g fill="${b}">${p}</g>
     <path d="M70 6 112 30V80L70 104 28 80V30Z" fill="url(#${id})" stroke="${b}" stroke-width="3" stroke-linejoin="round"/><path d="M70 17 102 35.500V74.500L70 93 38 74.500V35.500Z" fill="#0003"/><text x="70" y="${i == null ? 66 : 67}" text-anchor="middle" fill="#fff" font-size="32" font-weight="800">${i == null ? '?' : ['III', 'II', 'I'][i % 3]}</text></svg>`;
 }
 const rankBar = t => `<span class="rb"><i style="width:${Math.round(t.part * 100)}%;background:${TIER[t.i / 3 | 0][2]}"></i></span>`;
@@ -424,6 +450,7 @@ function vProfile() {
   const more = `<details class="sec" ${ui.more ? 'open' : ''}><summary data-a="more">${tr('Details')}</summary><div class="stack">${u ? `<table class="tb num"><tr><th>${tr('Auf diesem Gerät')}</th><td>${pl(done().length, tr('Training'), tr('Trainings'))}</td></tr><tr><th>${tr('Im Konto')}</th><td>${pl(Store.remote(), tr('Training'), tr('Trainings'))}</td></tr>${last ? `<tr><th>${tr('Letztes Training')}</th><td>${dfmt(last.start, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td></tr>` : ''}<tr><th>${tr('Letzter Abgleich')}</th><td>${Store.last()}</td></tr><tr><th>${tr('Konto')}</th><td style="overflow-wrap:anywhere">${esc(u.email || '')}<br>${esc(u.uid.slice(0, 6))}</td></tr>${Store.why() ? `<tr><th>${tr('Fehler')}</th><td style="overflow-wrap:anywhere">${esc(Store.why())}</td></tr>` : ''}<tr><th>${tr('Version')}</th><td>${VERSION}</td></tr></table><div class="row wrap"><button class="btn" data-a="syncNow">${tr('Jetzt abgleichen')}</button><button class="btn bad" data-a="delAcc">${tr('Konto löschen')}</button></div>` : `<p class="s">${tr('Version')} ${VERSION}</p>`}</div></details>`;
   return `<header class="top in"><h1>${tr('Profil')}</h1><button class="btn main" data-a="profileEnd">${tr('Fertig')}</button></header><div class="in">
     <section class="sec" style="padding-top:0"><h2>${tr('Konto')}</h2>${acc}</section>
+    ${lookSec()}
     <section class="sec"><h2>${tr('Training')}</h2><div class="stack">
       <div><label style="padding-bottom:6px">${tr('Scheiben in meinem Gym, kg')}</label><div class="row wrap" style="gap:8px">${[25, 20, 15, 10, 5, 2.5, 1.25].map(p => `<button class="chip num" data-a="disc" data-p="${p}" aria-pressed="${S.disc.includes(p)}"><i class="dot" style="background:${PL[p][0]}"></i>${fmt(p)}</button>`).join('')}</div></div>
       <label>${tr('Gewicht bei Geräten mit Scheiben')}<select id="set-side" data-c="set" data-k="sideDef">${opts({ auto: tr('Je nach Übung'), side: tr('Pro Seite'), total: tr('Gesamt') }, S.sideDef)}</select></label>
@@ -476,6 +503,34 @@ for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e =
   noClick = performance.now() + 80; const k = tabKeys[Math.max(0, Math.min(3, Math.round(under(w.now))))]; if (n === 'pointerup' && k !== ui.tab) A.tab({ k }); else paintNav();
 });
 
+// ---------- Zwischen den Trainingstagen wischen ----------
+const dayEls = () => [...document.querySelectorAll('.days>[data-day]')], dayNow = () => dayEls().find(x => !x.inert)?.dataset.day;
+function setDay(id) {
+  ui.day = id; dayEls().forEach(x => { x.inert = x.dataset.day !== id; }); $('.save.stick').dataset.id = id;
+  $('#days').querySelectorAll('.chip').forEach(c => { const on = c.dataset.id === id, p = c.parentNode; c.setAttribute('aria-pressed', on); if (on) p.scrollTo({ left: c.offsetLeft - p.offsetLeft - (p.clientWidth - c.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' }); });
+}
+// Liste gleitet hinaus, die neue herein. dx: wie weit der Finger sie schon gezogen hat
+function slideDay(id, dx = 0) {
+  const els = dayEls(), a = els.find(x => !x.inert), b = els.find(x => x.dataset.day === id); if (!a || !b) return; els.forEach(x => { x.getAnimations().forEach(n => n.cancel()); x.style.transform = ''; x.classList.remove('peek'); });
+  const w = a.offsetWidth + 32, o = { duration: calm() ? 0 : 260, easing: 'cubic-bezier(.2,.8,.3,1)' };
+  if (a === b) { if (dx) a.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], o); return; }
+  const k = els.indexOf(b) > els.indexOf(a) ? 1 : -1; setDay(id); a.classList.add('peek');
+  a.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${-k * w}px)` }], o).onfinish = () => a.classList.remove('peek'); b.animate([{ transform: `translateX(${k * w + dx}px)` }, { transform: 'none' }], o);
+}
+let pan = null;
+document.addEventListener('pointerdown', e => { if (pan) { pan.no = true; return; } if (e.pointerType !== 'mouse' && e.target.closest('.days')) pan = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), els: dayEls() }; });
+document.addEventListener('pointermove', e => {
+  const p = pan; if (!p || p.id !== e.pointerId || p.no || drag) return; const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (!p.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { p.no = true; return; } if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.3) return; p.on = true; p.i = p.els.findIndex(x => !x.inert); p.w = p.els[p.i].offsetWidth + 32; p.x0 = Math.sign(dx) * 12; }
+  const d = dx - p.x0, k = d < 0 ? 1 : -1, nb = p.els[p.i + k]; p.dx = nb ? d : d * .25;
+  p.els.forEach((x, i) => { x.classList.toggle('peek', x === nb); x.style.transform = i === p.i ? `translateX(${p.dx}px)` : x === nb ? `translateX(${k * p.w + p.dx}px)` : ''; });
+});
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => {
+  const p = pan; if (p?.id !== e.pointerId) return; pan = null; if (!p.on) return; noClick = performance.now() + 80;
+  const k = p.dx < 0 ? 1 : -1, nb = p.els[p.i + k], fast = Math.abs(p.dx) > 24 && performance.now() - p.t < 260, go = n === 'pointerup' && nb && (fast || Math.abs(p.dx) > p.w * .3);
+  if (p.els[p.i].isConnected) slideDay((go ? nb : p.els[p.i]).dataset.day, p.dx);
+});
+
 // ---------- Sortieren: halten, anheben, ziehen ----------
 // Behälter mit data-sort, Kinder mit data-i. Waagrecht bei .chips, sonst senkrecht.
 const listOf = c => ({ day: () => plan()?.days.find(x => x.id === c.dataset.day)?.items, plan: () => eP()?.days[c.dataset.d]?.items, days: () => eP()?.days, work: () => S.cur?.items })[c.dataset.sort]();
@@ -523,13 +578,14 @@ document.addEventListener('pointermove', e => {
   if (drag && !drag.end && drag.id === e.pointerId) { drag.p = drag.across ? e.clientX : e.clientY; moveDrag(); }
 });
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => { if (press?.id === e.pointerId) { clearTimeout(press.t); press = null; } if (drag?.id === e.pointerId) drop(n === 'pointerup'); });
-document.addEventListener('touchmove', e => { if (drag || swipe?.on) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (drag || swipe?.on || pan?.on) e.preventDefault(); }, { passive: false });
 for (const n of ['contextmenu', 'dragstart']) document.addEventListener(n, e => { if (drag || press || e.target.closest?.('[data-sort]') && !e.target.closest('input')) e.preventDefault(); });
 document.addEventListener('click', e => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && drag) drop(false); });
 
 function render(keep) {
-  if (drag) { drag.later = true; return; } // erst loslassen, dann neu zeichnen
+  if (drag) { drag.later = true; return; } if (pan?.on) pan = null; // erst loslassen, dann neu zeichnen
+  look();
   // Sprache auf einem anderen Gerät geändert: einmal neu laden, aber nie mitten in einer Eingabe
   if (!S.cur && !sheet.open && langs().join() !== [LANG, EXLANG].join()) { location.reload(); return; }
   const m = $('#main'), y = page.scrollTop;
@@ -640,10 +696,7 @@ const A = {
   async delAccYes(d, el) { el.disabled = true; try { await Cloud.remove(); S = Store.get(); close(); render(); toast(tr('Konto gelöscht')); } catch (e) { el.disabled = false; $('#a-err').textContent = Cloud.message(e); } },
   more(d, el) { ui.more = !el.parentNode.open; }, reload() { location.reload(); }, close, undo() { const f = undoFn; $('#toast').hidden = true; f?.(); },
   // Nur umschalten, nicht neu zeichnen: Die Seite bleibt genau stehen
-  day(d, el) {
-    ui.day = d.id; $('#days').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === el));
-    document.querySelectorAll('[data-day]').forEach(x => { x.inert = x.dataset.day !== d.id; }); $('.save.stick').dataset.id = d.id;
-  }, cal() { ui.tab = 'cal'; render(); page.scrollTop = page.scrollHeight; }, calEnd() { ui.tab = 'train'; render(); },
+  day(d, el) { if (d.id !== dayNow()) slideDay(d.id); }, cal() { ui.tab = 'cal'; render(); page.scrollTop = page.scrollHeight; }, calEnd() { ui.tab = 'train'; render(); },
   calDay(d) { const l = byDay().get(+d.k) || []; if (l.length) open(dfmt(l[0].start, { weekday: 'long', day: 'numeric', month: 'long' }), `<div class="list">${l.map(trainRow).join('')}</div>`); },
   newPlan() {
     const p = { id: uid(), name: S.plans.length ? `${tr('Plan')} ${S.plans.length + 1}` : tr('Mein Plan'), days: [{ id: uid(), name: tr('Tag 1'), items: [] }] };
@@ -690,6 +743,7 @@ const A = {
     open(tr(d.m), `<div class="lvl">${badge(x.i, 'big')}<h2>${rankName(x.i)}</h2>${rankBar(x)}<p class="s num">${nextTxt(x)}</p></div><div class="list">${x.list.map(y => { const t = L.tierOf(y.v), e = exById(y.id), raw = t.to ? t.to * y.exp / (1 + 8 / 30) : 0, need = y.body ? raw - bwNow() : raw / y.dbl, st = eff(e).step || 2.5, goal = Math.ceil(need / st - 1e-6) * st;
       return `<button class="li" data-a="exProg" data-id="${esc(y.id)}">${badge(t.i)}<span class="grow"><b>${esc(e.name)}</b><small class="num">${rankName(t.i)}, ${tr('bisher')} ${y.w ? fmt(y.w) + ' × ' : ''}${y.r}${y.w ? '' : ' ' + tr('Wdh.')}</small>${t.to && need > 0 ? `<small class="num">${tr('Nächster Rang:')} ${y.body ? '+' : ''}${kg(r3(goal))} × 8</small>` : ''}</span></button>`; }).join('')}</div>`);
   },
+  look(d) { S[d.k] = d.v; paintLook(); Store.save(); },
   body() { bodySheet(); },
   bodySave() {
     const v = k => $('#b-' + k).value.trim(), w = parse(v('kg')), born = parseInt(v('born')) || null, cm = parseInt(v('cm')) || null, y = new Date().getFullYear();
@@ -875,11 +929,13 @@ function impView() {
 }
 
 // ---------- Eingaben ----------
+let lookT = 0;
 const C = {
   w(el, e) { curSet().w = parse(el.value); if (curSet().w < 0) curSet().w = 0; live(); if (e.type === 'change') { el.value = fmt(curSet().w); Store.save(); } },
   r(el, e) { const v = Math.round(parse(el.value) || 0); curSet().r = v > 0 ? Math.min(v, 999) : null; live(); if (e.type === 'change') Store.save(); },
   note(el) { curItem().note = el.value; Store.save(); }, sch(el, e) { if (e.type === 'change') num(curItem().sch, el); },
   fx(el, e) { const k = el.dataset.k; if (k === 'name' || k === 'own') { fx[k] = el.value; if (k === 'own' && e.type === 'change') fixSheet(); return; } if (e.type !== 'change') return; if (k === 'pick') { const t = +el.value; fx.pick = el.checked ? [...fx.pick, t] : fx.pick.filter(x => x !== t); return fixSheet(); } fx[k] = el.value; if (k === 'rng') fixRange(); fixSheet(); },
+  accent(el) { S.accent = el.value.toLowerCase(); paintLook(); clearTimeout(lookT); lookT = setTimeout(() => Store.save(), 400); },
   feq(el) { eqFields(el.value); },
   q(el, e) { if (e.type === 'input') { ui.q = el.value; $('#body').hidden = !!ui.q.trim(); $('#exlist').innerHTML = exRows(el.dataset.cb); } },
   pname(el) { eP().name = el.value; Store.save(); }, dname(el) { eP().days[el.dataset.d].name = el.value; Store.save(); },

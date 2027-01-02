@@ -1,6 +1,19 @@
 /* Sprache der Oberfläche. Der deutsche Text ist der Schlüssel; tr() liefert ihn in der gewählten Sprache.
    Neue Texte: im Code tr('Text') schreiben und hier die englische Fassung ergänzen. Fehlt sie, bleibt der Text deutsch. */
 const EN = {
+ "Violett": "Violet",
+ "Blau": "Blue",
+ "Grün": "Green",
+ "Graphit": "Graphite",
+ "Aussehen": "Appearance",
+ "Hell oder dunkel": "Light or dark",
+ "Automatisch": "Automatic",
+ "Hell": "Light",
+ "Dunkel": "Dark",
+ "Brustpresse schräg": "Incline Chest Press",
+ "Grundfarbe": "Base colour",
+ "Akzentfarbe": "Accent colour",
+ "Eigene Farbe wählen": "Choose your own colour",
  "Zum Sortieren halten und ziehen.": "Hold and drag to reorder.",
  "Einzelne auswählen": "Pick individually",
  "Bestwert": "best",

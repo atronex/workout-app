@@ -3,7 +3,7 @@
 const V={add:(a,b)=>a.map((x,i)=>x+b[i]),sub:(a,b)=>a.map((x,i)=>x-b[i]),mul:(a,k)=>a.map(x=>x*k),dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
  len:a=>Math.hypot(...a),cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mix:(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t)};
 V.norm=a=>{const l=V.len(a)||1;return V.mul(a,1/l)};V.perp=(d,n)=>V.norm(V.sub(d,V.mul(n,V.dot(d,n))));
-const MAT={bg:'#efe6f3',frame:'#45205a',frame2:'#5d3273',pad:'#2a1633',steel:'#c3b6ca',rubber:'#3a3040',red:'#e5382f',blue:'#3b7cf0',yellow:'#ffcf24',green:'#2fae6b',white:'#e9e2ee',body:'#a48fb2',hot:'#f0382b',warm:'#f2a08c',short:'#8d78a0'};
+const MAT={bg:'#efeff2',frame:'#6a6d78',frame2:'#878b96',pad:'#43454e',steel:'#a6a9b3',rubber:'#4a4c55',red:'#e5382f',blue:'#3b7cf0',yellow:'#ffcf24',green:'#2fae6b',white:'#d6d8de',body:'#aeb2bd',hot:'#f0382b',warm:'#f2a08c',short:'#8d78a0'};
 const MID=Object.keys(MAT);
 var Scene=function(){
   const P=[],B=[],M=[];
@@ -78,7 +78,7 @@ vec3 p=ro+rd*t;float hh=H,ww=W;vec2 e=vec2(.0012,0);vec3 n=normalize(vec3(map(p+
 int m=int(h.y+.5);vec3 c=C[m];float sp=m==4||m==5?.55:.16;if(m==${MID.indexOf('body')}){c=mix(C[${MID.indexOf('warm')}],c,smoothstep(.002,.011,ww));c=mix(C[${MID.indexOf('hot')}],c,smoothstep(.002,.011,hh));}
 float a=1.;for(int i=1;i<6;i++){float q=.035*float(i);a-=(q-min(q,md(p+n*q)))*1.5/float(i)*1.2;}a=clamp(a,.25,1.);
 float df=max(dot(n,L),0.)*sh(p+n*.006,L),sk=.5+.5*n.y,rim=pow(1.-max(dot(n,-rd),0.),3.);vec3 hv=normalize(L-rd);
-vec3 col=c*(df*vec3(1.22,1.16,1.1)+sk*a*vec3(.5,.47,.58)+a*.16)+sp*pow(max(dot(n,hv),0.),38.)*df+rim*a*.14*vec3(.85,.75,1.);
+vec3 col=c*(df*vec3(1.22,1.16,1.1)+sk*a*vec3(.51,.5,.55)+a*.16)+sp*pow(max(dot(n,hv),0.),38.)*df+rim*a*.14*vec3(.85,.87,1.);
 return col;}
 void main(){vec3 c=vec3(0);for(float i=0.;i<AA;i++)for(float j=0.;j<AA;j++){vec2 q=gl_FragCoord.xy+T+(vec2(i,j)+.5)/AA-.5;c+=pow(clamp(shade((2.*q-R)/R.y),0.,1.),vec3(1./2.2));}O=vec4(c/(AA*AA),1);}`}
 

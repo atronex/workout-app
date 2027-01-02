@@ -15,7 +15,7 @@ const GS={
   S.sym(s=>S.cyl([s*.36,.98,.9],[s*.5,.98,.9],.055,'steel').beam([s*.44,.98,.9],[s*.44,.62,.72],.04,.03).beam([s*.44,.62,.72],[s*.4,.92,.42],.032,.028).rod([s*.4,.92,.42],[s*.2,.92,.42],.02).rod([s*.3,.92,.42],[s*.3,1.06,.44],.02).cyl([s*.46,.7,.76],[s*.84,.7,.76],.024).plates([s*.5,.7,.76],[s,0,0]));return{S,cam:GC(150,14)}}
 };
 // Farben für den dunklen Trainingsbereich
-const GMAT={frame:'#a79fb0',frame2:'#8d8597',pad:'#5b4a68',steel:'#e4dde9'};
+const GMAT={frame:'#a3a6b0',frame2:'#888c97',pad:'#50535d',steel:'#dfe1e6'};
 const LMAX=.3;
 function renderGear(n,w,h,aa){GEAR=true;const sc=GS[n]();GEAR=false;const S=sc.S;S.P.splice(0,1e3,...S.P.filter(q=>!(q.t==2&&q.mat=='steel'&&q.r<.026&&V.len(V.sub(q.b,q.a))>.25)));const P0=S.P.length;
  for(const{p,dir}of S.sl)S.cyl(p,V.add(p,V.mul(dir,LMAX)),.225,'white');fit(sc,w/h);S.P.length=P0;sc.hot=[];sc.warm=[];

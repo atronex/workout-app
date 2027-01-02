@@ -124,10 +124,10 @@
   }
 
   // Scheiben pro Seite, größte zuerst. rest = nicht ladbarer Anteil pro Seite
-  function plates(total, bar = 20, avail = [25, 20, 15, 10, 5, 2.5, 1.25]) {
+  function plates(total, bar = 20, avail = [20, 15, 10, 5, 2.5, 1.25]) {
     let side = (total - bar) / 2; const out = [];
     if (side < 0) return { out, rest: side };
-    for (const p of avail) while (side >= p - 1e-6) { out.push(p); side -= p; }
+    for (const p of [...avail].sort((a, b) => b - a)) while (side >= p - 1e-6) { out.push(p); side -= p; }
     return { out, rest: Math.round(side * 1000) / 1000 };
   }
 

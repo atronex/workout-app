@@ -6,7 +6,8 @@ Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten l
 |---|---|
 | `logic.js` | Gewichtsvorschläge, 1RM, Auswertung, CSV-Import. Ohne Oberfläche, für eine spätere native App wiederverwendbar |
 | `data.js` | Übungsbibliothek und Planvorlagen |
-| `store.js` | Speichern und Abgleich |
+| `store.js` | Lokales Speichern und Zusammenführen mit dem Konto |
+| `cloud.js`, `config.js` | Anmeldung und Abgleich über Firebase, Projektdaten |
 | `app.js`, `style.css`, `index.html` | Oberfläche |
 | `sw.js`, `manifest.webmanifest` | Offline-Betrieb und Home-Bildschirm |
 | `img/`, `images.js` | Gerenderte Bilder und Tippflächen der Figur |
@@ -18,6 +19,23 @@ Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten l
 Settings → Pages → Branch `main`, Ordner `/ (root)` → Save. Danach die Adresse in Safari öffnen und über Teilen → „Zum Home-Bildschirm“ installieren.
 
 Version = Jahr.Monat.Tag, ab dem zweiten Upload des Tages mit b, c, d, z. B. `27.1.2c`. Bei jedem Upload in `version.js` und `sw.js` ändern. Die App zeigt sie oben rechts und meldet neue Versionen selbst.
+
+## Firebase
+
+Anmeldung mit E-Mail oder Google (Authentication) und Firestore als Speicher. Die Werte in `config.js` sind öffentlich, geschützt wird über diese Firestore-Regeln:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/data/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+Unter Authentication → Settings → Authorized domains muss die Adresse der App stehen.
 
 ## Gewichtsvorschläge
 

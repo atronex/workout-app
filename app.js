@@ -19,7 +19,7 @@ const LIB = new Map(LIBRARY.map(e => [e.id, e]));
 const exById = id => { const e = S.ex.find(x => x.id === id) || LIB.get(id); return e && { ...e, ...(S.exo[id] || {}) }; };
 // Zählweise bei zwei Seiten: sideOf = so gelten Werte ohne Angabe (z. B. aus dem Import), modeOf = so trägt man gerade ein.
 // Jede in der App gespeicherte Übung merkt sich ihre Zählweise (item.side), deshalb bleibt der Verlauf beim Umschalten richtig.
-const two = e => !!e && (e.equip === 'pl' || e.equip === 'db' || e.side === true), sideOf = e => e.side ?? e.equip === 'db', modeOf = e => e.mode ?? sideOf(e);
+const two = e => !!e && (e.equip === 'pl' || e.equip === 'db' || e.side === true), sideOf = e => e.side ?? e.equip === 'db', modeOf = e => e.mode ?? (e.equip === 'pl' && S.sideDef !== 'auto' ? S.sideDef === 'side' : sideOf(e));
 const unitTxt = (e, side) => !two(e) ? 'kg' : e.equip === 'db' ? (side ? 'kg je Hantel' : 'kg für beide') : side ? 'kg pro Seite' : 'kg gesamt';
 const conv = (from, to) => from === to ? 1 : to ? 0.5 : 2, r3 = x => x == null ? x : Math.round(x * 1000) / 1000;
 const eff = (e, m = modeOf(e)) => two(e) ? { ...e, step: e.step * conv(sideOf(e), m) } : e; // Gewichtsschritt in der Zählweise
@@ -48,7 +48,7 @@ function gear(ex, w, side = ex && modeOf(ex)) {
   const st = '#cdbfd3', svg = (b, t) => `<svg class="gear" viewBox="0 0 360 130" aria-hidden="true">${b}</svg><p class="load num">${t}</p>`;
   if (!ex) return '';
   if (ex.equip === 'bb' || ex.equip === 'pl' || ex.equip === 'ot') {
-    const bar = ex.equip === 'ot' ? 0 : ex.bar ?? 20, p = L.plates((two(ex) && side ? (w || 0) * 2 : w) ?? bar, bar), tot = p.out.reduce((a, x) => a + PL[x][1] + 2, 0), k = Math.min(1, 92 / (tot || 1));
+    const bar = ex.equip === 'ot' ? 0 : ex.bar ?? 20, p = L.plates((two(ex) && side ? (w || 0) * 2 : w) ?? bar, bar, S.disc), tot = p.out.reduce((a, x) => a + PL[x][1] + 2, 0), k = Math.min(1, 92 / (tot || 1));
     let x = 250, b = `<rect x="6" y="61" width="348" height="8" rx="3" fill="${st}"/><rect x="118" y="62.5" width="124" height="5" fill="#a893b1"/><rect x="242" y="54" width="7" height="22" rx="2" fill="${st}"/><rect x="111" y="54" width="7" height="22" rx="2" fill="${st}"/>`;
     for (const q of p.out) { const [c, pw, h] = PL[q], W = pw * k; for (const X of [x, 360 - x - W]) b += `<rect x="${X}" y="${65 - h / 2}" width="${W}" height="${h}" rx="3" fill="${c}"/><rect x="${X + W * .62}" y="${65 - h / 2 + 3}" width="${W * .2}" height="${h - 6}" fill="#0003"/>`; x += W + 2 * k; }
     return svg(b, ex.equip === 'ot' || (!bar && !w) ? '' : w == null ? `Stange ${kg(bar)}` : p.rest < 0 ? `Leichter als die Stange (${kg(bar)})` : p.out.length ? `Pro Seite ${p.out.map(fmt).join(' + ')}${p.rest ? `, ${kg(p.rest)} nicht ladbar` : ''}` : `Nur die Stange, ${kg(bar)}`);
@@ -63,7 +63,7 @@ function gear(ex, w, side = ex && modeOf(ex)) {
   if (ex.equip === 'bw') {
     let b = `<rect x="40" y="4" width="280" height="8" rx="3" fill="${st}"/>`;
     for (const x of [120, 240]) b += `<path d="M${x} 12V70" stroke="#a893b1" stroke-width="6"/><circle cx="${x}" cy="92" r="23" fill="none" stroke="#fff" stroke-width="8"/>`;
-    if (w) { const c = [25, 20, 15, 10, 5, 2.5, 1.25].find(p => w >= p) || 1.25, R = PL[c][2] * .36; b += `<path d="M180 12V${86 - R}" stroke="${st}" stroke-width="3" stroke-dasharray="6 3"/><circle cx="180" cy="86" r="${R}" fill="${PL[c][0]}"/><circle cx="180" cy="86" r="5" fill="#32143f"/>`; }
+    if (w) { const c = [...S.disc].sort((a, b) => b - a).find(p => w >= p) || 1.25, R = PL[c][2] * .36; b += `<path d="M180 12V${86 - R}" stroke="${st}" stroke-width="3" stroke-dasharray="6 3"/><circle cx="180" cy="86" r="${R}" fill="${PL[c][0]}"/><circle cx="180" cy="86" r="5" fill="#32143f"/>`; }
     return svg(b, w ? `Körpergewicht plus ${kg(w)}` : 'Nur Körpergewicht');
   }
   if (ex.equip === 'db' && !side && w) w /= 2;
@@ -87,12 +87,12 @@ const I = {
   train: '<path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/>', ex: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   plans: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', prog: '<path d="M3 20h18M5 15l5-5 4 3 6-8"/>',
   data: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
-  x: '<path d="M6 6l12 12M18 6L6 18"/>', swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', right: '<path d="M9 5l7 7-7 7"/>'
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', right: '<path d="M9 5l7 7-7 7"/>'
 };
 const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 const ib = (k, a, label, d = '') => `<button class="ico" data-a="${a}" ${d} aria-label="${label}">${ic(k)}</button>`;
 const opts = (o, sel) => (Array.isArray(o) ? o.map(x => [x, x]) : Object.entries(o)).map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
-const corner = () => `<div class="corner">${ib('data', 'data', 'Daten: Import und Backup')}<small class="num">v${VERSION}</small></div>`;
+const corner = () => `<div class="corner"><button class="ico me" data-a="profile" aria-label="Profil und Einstellungen">${Cloud.user() ? `<b>${esc((Cloud.user().displayName || Cloud.user().email || '?')[0].toUpperCase())}</b>` : ic('user')}</button><small class="num">v${VERSION}</small></div>`;
 const head = t => `<header class="top in"><h1>${t}</h1>${corner()}</header>`;
 
 // ---------- Training: Start ----------
@@ -221,11 +221,46 @@ function drawPlot(hover) {
 }
 const rs = new ResizeObserver(() => drawPlot());
 
+// ---------- Profil und Einstellungen ----------
+const REST = [45, 60, 75, 90, 120, 150, 180, 240];
+function vProfile() {
+  const u = Cloud.user(), st = Cloud.state();
+  const acc = u ? `<div class="acc"><span class="ava">${esc((u.displayName || u.email || '?')[0].toUpperCase())}</span><div class="grow"><b>${esc(u.displayName || u.email)}</b>${u.displayName ? `<small>${esc(u.email)}</small>` : ''}<small id="syn">${st === 'sync' ? 'Wird abgeglichen.' : Store.status()}</small></div></div><div class="row wrap"><button class="btn" data-a="syncNow">Jetzt abgleichen</button><button class="btn" data-a="logout">Abmelden</button></div>`
+    : Cloud.pending() ? `<p class="note">${st === 'offline' ? 'Gerade keine Verbindung zu deinem Konto. Du kannst normal trainieren, der Abgleich folgt.' : 'Dein Konto wird verbunden.'}</p>`
+    : Cloud.available() ? `<p>Mit einem Konto sind Pläne und Trainings auf jedem Gerät gleich, und nichts geht verloren.</p><div class="row wrap" style="padding-top:12px"><button class="btn main" data-a="login">Anmelden oder registrieren</button></div>`
+    : `<p class="note">${Store.status()}</p>`;
+  return `<header class="top in"><h1>Profil</h1><button class="btn main" data-a="profileEnd">Fertig</button></header><div class="in">
+    <section class="sec" style="padding-top:0"><h2>${u ? 'Konto' : 'Speicherung'}</h2>${acc}</section>
+    <section class="sec"><h2>Training</h2><div class="stack">
+      <div><b>Scheiben in meinem Gym</b><p class="s" style="padding-bottom:8px">Damit rechnet die App aus, was pro Seite drauf muss.</p><div class="row wrap" style="gap:8px">${[25, 20, 15, 10, 5, 2.5, 1.25].map(p => `<button class="chip num" data-a="disc" data-p="${p}" aria-pressed="${S.disc.includes(p)}"><i class="dot" style="background:${PL[p][0]}"></i>${fmt(p)}</button>`).join('')}</div></div>
+      <label>Geräte mit Scheiben eintragen<select id="set-side" data-c="set" data-k="sideDef">${opts({ auto: 'Je nach Übung', side: 'Immer pro Seite', total: 'Immer gesamt' }, S.sideDef)}</select></label>
+      <label>Pause für neu hinzugefügte Übungen<select id="set-rest" data-c="set" data-k="restDef">${opts(Object.fromEntries(REST.map(x => ['s' + x, mmss(x) + ' min'])), 's' + S.restDef)}</select></label>
+      <label class="row" style="color:var(--ink);font-size:16px"><input id="snd" data-c="sound" type="checkbox" ${S.sound ? 'checked' : ''} style="width:24px;min-height:24px;margin:0">Ton am Ende der Pause</label><p class="s" style="margin-top:-8px">Der Ton spielt nur, solange die App offen ist.</p></div></section>
+    <section class="sec"><h2>Daten</h2><p class="s" style="padding-bottom:10px">${pl(done().length, 'Training', 'Trainings')}, ${pl(S.plans.length, 'Plan', 'Pläne')}, ${pl(S.ex.length, 'eigene Übung', 'eigene Übungen')}.</p><div class="row wrap"><button class="btn" data-a="data">Import und Backup</button></div></section>
+    ${u ? '<section class="sec"><button class="btn bad" data-a="delAcc">Konto löschen</button></section>' : ''}
+    <p class="s" style="padding-top:24px">Version ${VERSION} (Jahr, Monat, Tag, Buchstabe ab dem zweiten Update des Tages)</p><div class="end"></div></div>`;
+}
+let authMode = 'in';
+function loginSheet(msg = '', mail = $('#a-mail')?.value || '') {
+  const up = authMode === 'up';
+  open(up ? 'Konto erstellen' : 'Anmelden', `<div class="stack"><button class="btn wide" id="a-g" data-a="google" disabled>Mit Google fortfahren</button><p class="or"><span>oder mit E-Mail</span></p>
+    <form data-f="auth" class="stack"><label>E-Mail<input id="a-mail" name="email" type="email" autocomplete="username" required value="${esc(mail)}"></label><label>Passwort<input id="a-pw" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required></label>
+    <p class="err" id="a-err" role="alert">${esc(msg)}</p><button class="btn main" id="a-go">${up ? 'Konto erstellen' : 'Anmelden'}</button></form>
+    <div class="row wrap"><button class="lnk" data-a="authMode" data-m="${up ? 'in' : 'up'}">${up ? 'Ich habe schon ein Konto' : 'Neues Konto erstellen'}</button>${up ? '' : '<button class="lnk" data-a="resetPw">Passwort vergessen</button>'}</div>
+    ${up ? '<p class="s">Gespeichert werden deine E-Mail-Adresse und deine Trainingsdaten in Firebase, einem Dienst von Google. In der App siehst nur du sie, der Betreiber könnte sie technisch einsehen. Du kannst das Konto jederzeit im Profil löschen.</p>' : ''}</div>`);
+  Cloud.load().then(() => { const b = $('#a-g'); if (b) b.disabled = false; }, e => { const x = $('#a-err'); if (x) x.textContent = Cloud.message(e); });
+}
+async function auth(fn) {
+  const err = $('#a-err'), btns = sheet.querySelectorAll('.btn'); if (err) err.textContent = ''; btns.forEach(b => { b.disabled = true; });
+  try { await fn(); close(); toast('Angemeldet. Deine Daten werden abgeglichen.'); } catch (e) { const x = $('#a-err'); if (x) x.textContent = Cloud.message(e); btns.forEach(b => { b.disabled = false; }); }
+}
+Cloud.onChange(data => { if (data) S = Store.get(); const a = document.activeElement; if (data || ui.tab === 'profile') { if (!data || !a?.matches?.('input,select,textarea') || sheet.contains(a)) render(true); } });
+
 // ---------- Darstellen ----------
 const TABS = { train: 'Training', ex: 'Übungen', plans: 'Pläne', prog: 'Fortschritt' };
 function render(keep) {
   const m = $('#main'), y = m.scrollTop;
-  m.innerHTML = ui.tab === 'train' ? (S.cur ? vWork() : vHome()) : ui.tab === 'ex' ? vEx() : ui.tab === 'plans' ? vPlans() : vProg();
+  m.innerHTML = ui.tab === 'train' ? (S.cur ? vWork() : vHome()) : ui.tab === 'ex' ? vEx() : ui.tab === 'plans' ? vPlans() : ui.tab === 'profile' ? vProfile() : vProg();
   m.scrollTop = keep ? y : 0;
   $('#nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
   if (ui.tab === 'prog') { rs.disconnect(); if ($('#plot')) rs.observe($('#plot')); drawPlot(); }
@@ -314,6 +349,20 @@ function advance() {
 // ---------- Aktionen ----------
 const A = {
   tab(d) { ui.tab = d.k; ui.q = ''; ui.mus = ''; ui.all = false; if (d.k !== 'plans') ui.editPlan = null; render(); },
+  profile() { ui.back = ui.tab; ui.tab = 'profile'; render(); }, profileEnd() { ui.tab = TABS[ui.back] ? ui.back : 'train'; render(); },
+  disc(d) { const p = +d.p; if (S.disc.includes(p)) { if (S.disc.length > 1) S.disc = S.disc.filter(x => x !== p); } else S.disc = [...S.disc, p].sort((a, b) => b - a); Store.save(); render(true); },
+  login() { authMode = 'in'; loginSheet(); }, authMode(d) { authMode = d.m; loginSheet(); }, google() { auth(Cloud.google); },
+  async resetPw() {
+    const m = $('#a-mail').value.trim(), x = $('#a-err'); if (!m) { x.textContent = 'Trage zuerst deine E-Mail-Adresse ein.'; return $('#a-mail').focus(); }
+    try { await Cloud.reset(m); x.textContent = 'Wenn es ein Konto mit dieser Adresse gibt, kommt gleich eine E-Mail zum Zurücksetzen.'; } catch (e) { x.textContent = Cloud.message(e); }
+  },
+  async syncNow() { toast(await Store.sync() ? 'Abgeglichen' : 'Der Abgleich klappt gerade nicht.'); if (ui.tab === 'profile') render(true); },
+  async logout(d) {
+    if (d.force !== '1' && !await Store.flush()) return open('Noch nicht alles gesichert', '<div class="stack"><p>Ein Teil deiner Daten ist noch nicht im Konto, wahrscheinlich fehlt die Verbindung. Beim Abmelden würde er verloren gehen.</p><button class="btn main" data-a="close">Angemeldet bleiben</button><button class="btn bad" data-a="logout" data-force="1">Trotzdem abmelden</button></div>');
+    if (await Cloud.signOut(d.force === '1')) { S = Store.get(); close(); ui.tab = 'train'; render(); toast('Abgemeldet. Deine Daten liegen in deinem Konto.'); }
+  },
+  delAcc() { open('Konto löschen', '<div class="stack"><p>Dein Konto und alle Daten darin werden gelöscht. Auf diesem Gerät bleiben deine Trainings erhalten, auf anderen Geräten nicht unbedingt. Sichere am besten vorher ein Backup.</p><p class="err" id="a-err" role="alert"></p><button class="btn" data-a="close">Abbrechen</button><button class="btn bad" data-a="delAccYes">Konto endgültig löschen</button></div>'); },
+  async delAccYes(d, el) { el.disabled = true; try { await Cloud.remove(); S = Store.get(); close(); render(); toast('Konto gelöscht'); } catch (e) { el.disabled = false; $('#a-err').textContent = Cloud.message(e); } },
   reload() { location.reload(); }, close, undo() { const f = undoFn; $('#toast').hidden = true; f?.(); },
   day(d) { ui.day = d.id; render(true); }, allLog() { ui.allLog = true; render(true); },
   tpl(d) {
@@ -358,7 +407,7 @@ const A = {
   addSet() { const it = curItem(), l = it.sets.at(-1); it.sets.push({ w: l?.w ?? null, p: l?.p ?? null, r: l?.r ?? it.sch.min, t: 'n', done: false }); S.cur.k = it.sets.length - 1; Store.save(); render(true); },
   delSet() { const it = curItem(), k = S.cur.k; undoable('Satz entfernt', () => { it.sets.splice(k, 1); S.cur.k = Math.max(0, Math.min(k, it.sets.length - 1)); }); },
   warm() { const it = curItem(), w = L.warmups(it.sets[0].w, eff(exById(it.ex), it.side)); it.sets.unshift(...w.map(x => ({ ...x, t: 'w', done: false }))); S.cur.k = 0; Store.save(); render(true); },
-  addEx() { pick('Übung hinzufügen', id => { S.cur.items.push(mkItem(id, { sets: 3, min: 8, max: 12, rest: 90 })); S.cur.i = S.cur.items.length - 1; S.cur.k = 0; close(); Store.save(); render(); }); },
+  addEx() { pick('Übung hinzufügen', id => { S.cur.items.push(mkItem(id, { sets: 3, min: 8, max: 12, rest: S.restDef })); S.cur.i = S.cur.items.length - 1; S.cur.k = 0; close(); Store.save(); render(); }); },
   swap() {
     const id = curItem().ex, fam = familyOf(id).filter(e => e.id !== id);
     pick('Übung tauschen', swapTo, `<p class="s" style="padding-bottom:10px">Gerät besetzt oder anders? Lege eine Variante an, dann bleibt die Historie von ${esc(exName(id))} sauber.</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(id)}" data-cb="picked">Neue Variante anlegen</button>${fam.map(e => `<button class="btn" data-a="picked" data-id="${esc(e.id)}">${esc(e.name)}</button>`).join('')}</div>`, exById(id)?.muscle);
@@ -437,15 +486,14 @@ const A = {
   dayAdd() { eP().days.push({ id: uid(), name: `Tag ${eP().days.length + 1}`, items: [] }); Store.save(); render(true); },
   dayDel(d) { undoable('Tag gelöscht', () => eP().days.splice(d.d, 1)); }, dayUp(d) { up(eP().days, +d.d); },
   pUp(d) { up(eP().days[d.d].items, +d.i); }, pDel(d) { undoable('Übung entfernt', () => eP().days[d.d].items.splice(d.i, 1)); },
-  pAdd(d) { pick('Übung hinzufügen', id => { eP().days[d.d].items.push({ ex: id, sets: 3, min: 8, max: 12, rest: 90 }); close(); Store.save(); render(true); }); },
+  pAdd(d) { pick('Übung hinzufügen', id => { eP().days[d.d].items.push({ ex: id, sets: 3, min: 8, max: 12, rest: S.restDef }); close(); Store.save(); render(true); }); },
   pSwap(d) { pick('Übung ersetzen', id => { eP().days[d.d].items[d.i].ex = id; close(); Store.save(); render(true); }, '', exById(eP().days[d.d].items[d.i].ex)?.muscle); },
 
   progPick() { pick('Übung auswählen', id => { ui.prog = id; close(); render(); }); }, metric(d) { ui.metric = d.k; render(true); }, range(d) { ui.range = +d.k; render(true); }, cmp() { ui.cmp = !ui.cmp; render(true); },
 
   data() {
-    open('Daten', `<div class="stack"><p class="note">${Store.status()}</p><h3>Importieren</h3><p class="s">CSV aus Hevy, Caliber oder Strong, oder ein Backup dieser App. Caliber schickt dir den Export per E-Mail. In Hevy liegt er unter Profile, Settings, Export &amp; Import Data.</p><input id="file" type="file" data-c="file" accept=".csv,.json,text/csv,application/json" aria-label="Datei auswählen"><div id="imp"></div>
-      <h3>Backup</h3><p class="s">${pl(done().length, 'Training', 'Trainings')}, ${pl(S.plans.length, 'Plan', 'Pläne')}, ${pl(S.ex.length, 'eigene Übung', 'eigene Übungen')}.</p><div class="row wrap"><button class="btn main" data-a="backup">Backup speichern</button><button class="btn" data-a="copy">Backup kopieren</button></div>
-      <label class="row" style="color:var(--ink);font-size:16px"><input id="snd" data-c="sound" type="checkbox" ${S.sound ? 'checked' : ''} style="width:24px;min-height:24px;margin:0">Ton am Ende der Pause</label><p class="s">Der Ton spielt nur, solange die App offen ist. Das Display bleibt während des Trainings an, wenn dein Browser das zulässt.</p><p class="s">Version ${VERSION} (Jahr, Monat, Tag, Buchstabe ab dem zweiten Update des Tages)</p></div>`);
+    open('Import und Backup', `<div class="stack"><h3>Importieren</h3><p class="s">CSV aus Hevy, Caliber oder Strong, oder ein Backup dieser App. Caliber schickt dir den Export per E-Mail. In Hevy liegt er unter Profile, Settings, Export &amp; Import Data.</p><input id="file" type="file" data-c="file" accept=".csv,.json,text/csv,application/json" aria-label="Datei auswählen"><div id="imp"></div>
+      <h3>Backup</h3><p class="s">${pl(done().length, 'Training', 'Trainings')}, ${pl(S.plans.length, 'Plan', 'Pläne')}, ${pl(S.ex.length, 'eigene Übung', 'eigene Übungen')}.</p><div class="row wrap"><button class="btn main" data-a="backup">Backup speichern</button><button class="btn" data-a="copy">Backup kopieren</button></div></div>`);
   },
   async backup() {
     const data = bk(), filename = `workout-backup-${new Intl.DateTimeFormat('sv').format(new Date())}.json`;
@@ -519,14 +567,15 @@ const C = {
   pname(el) { eP().name = el.value; Store.save(); }, dname(el) { eP().days[el.dataset.d].name = el.value; Store.save(); },
   pnum(el, e) { if (e.type === 'change') { const it = eP().days[el.dataset.d].items[el.dataset.i]; num(it, el); ['min', 'max'].forEach(k => { $(`#p${el.dataset.d}-${el.dataset.i}-${k}`).value = it[k]; }); } },
   sset(el, e) { if (e.type !== 'change') return; const d = el.dataset, s = S.sessions.find(x => x.id === d.id).items[d.i].sets[d.k], v = parse(el.value); if (v != null && (d.f === 'w' ? v >= 0 : v >= 1)) { s[d.f] = d.f === 'r' ? Math.round(v) : v; S.sessions.find(x => x.id === d.id).ed = true; Store.save('all'); render(true); } el.value = fmt(s[d.f]); },
-  sound(el) { S.sound = el.checked; Store.save(); }, file(el, e) { if (e.type === 'change' && el.files[0]) el.files[0].text().then(readFile, () => toast('Die Datei lässt sich nicht lesen.')); },
+  sound(el) { S.sound = el.checked; Store.save(); }, set(el, e) { if (e.type === 'change') { S[el.dataset.k] = el.dataset.k === 'restDef' ? +el.value.slice(1) : el.value; Store.save(); } }, file(el, e) { if (e.type === 'change' && el.files[0]) el.files[0].text().then(readFile, () => toast('Die Datei lässt sich nicht lesen.')); },
   col(el, e) { if (e.type === 'change') { imp.cols[el.dataset.k] = +el.value; impView(); } }, unit(el, e) { if (e.type === 'change') { imp.unit = el.value; imp.cardio ? cardioView() : impView(); } }, imap(el) { imp.map[el.dataset.n] = el.value; }
 };
 function num(o, el) { const k = el.dataset.k, v = Math.round(parse(el.value) ?? -1); if (v >= (k === 'rest' ? 0 : 1) && v <= (k === 'sets' ? 20 : 900)) { o[k] = v; if (k === 'min' && o.max < v) o.max = v; if (k === 'max' && o.min > v) o.min = v; Store.save(); } el.value = o[k]; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset, b, e); });
 for (const t of ['input', 'change']) document.addEventListener(t, e => { const k = e.target.dataset?.c; if (k) C[k]?.(e.target, e); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.f === 'auth') { const m = $('#a-mail').value.trim(), p = $('#a-pw').value; auth(() => authMode === 'up' ? Cloud.signUp(m, p) : Cloud.signIn(m, p)); } });
 document.addEventListener('focusin', e => { if (e.target.matches('.step input, .pi input')) e.target.select(); });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])')) e.target.blur(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])') && !e.target.form) e.target.blur(); });
 
 // ---------- Beispieldaten ----------
 function makeDemo() {
@@ -550,6 +599,8 @@ const go = d => { if (d && TABS[d.tab]) Object.assign(ui, d); render(true); };
 const empty = !S.plans.length && !S.sessions.length && !S.synced;
 if (empty && window.claude?.use) { const t = setTimeout(go, 6000); Store.connect(() => { S = Store.get(); render(true); }).finally(() => { clearTimeout(t); go(); }); }
 else { if (window.claude?.hot?.ready) window.claude.hot.ready(go); else go(window.claude?.hot?.data); Store.connect(() => { S = Store.get(); render(true); }); }
+
+Cloud.start();
 
 // Als installierte Web-App (GitHub Pages): offline verfügbar machen
 if (!window.claude?.use && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

@@ -20,7 +20,7 @@ test('linear steigt ab Untergrenze, hold nie', () => {
 test('Körpergewicht steigert Wiederholungen', () =>
   a.deepEqual(L.suggest({ ...ex, equip: 'bw' }, sch, h([0, 8, 8, 8])).sets.map(s => s.r), [9, 9, 9]));
 test('Scheiben', () => {
-  a.deepEqual(L.plates(102.5).out, [25, 15, 1.25]); a.equal(L.plates(101).rest, 0.5); a.ok(L.plates(15).rest < 0);
+  a.deepEqual(L.plates(100).out, [20, 20]); a.deepEqual(L.plates(102.5, 20, [1.25, 25, 20, 15]).out, [25, 15, 1.25]); a.equal(L.plates(101).rest, 0.5); a.ok(L.plates(15).rest < 0);
 });
 test('Varianten haben getrennte Historie', () => {
   const s = [{ id: 'x', start: 1, end: 2, items: [{ ex: 'a', sets: [{ w: 50, r: 8 }] }, { ex: 'b', sets: [{ w: 90, r: 8 }] }] }];

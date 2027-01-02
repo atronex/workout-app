@@ -1,3 +1,3 @@
 /* Version = Jahr.Monat.Tag, beim zweiten Upload am selben Tag mit b, dann c, d ...
    Bei jedem Upload hier UND in sw.js ändern (ein Test prüft, dass beide gleich sind). */
-const VERSION = '27.1.2za';
+const VERSION = '27.1.2ab';

@@ -1,6 +1,9 @@
 /* Neuigkeiten für Nutzer, neueste zuerst. Nur was man in der App merkt, kurz und ohne Technik, höchstens vier Punkte je Eintrag.
    v: Version, ab der es dabei ist; d: Datum; je Punkt [Titel, Erklärung]. Kleine Korrekturen brauchen keinen Eintrag. */
 const NEWS = [
+  { v: '27.1.2ab', d: '2027-01-02',
+    de: [['Bewegte Bilder', 'Kniebeuge und „Katze und Kuh“ zeigen jetzt den ganzen Ablauf. Du findest sie unter Übungen bei Beweglichkeit und beim Aufwärmen.'], ['Pole Dance', 'Neues Bild mit einer weiblichen Figur.']],
+    en: [['Moving pictures', 'The squat and “Cat and cow” now show the whole movement. You find them in Exercises under Mobility and in the warm-up.'], ['Pole dance', 'New picture with a female figure.']] },
   { v: '27.1.2z', d: '2027-01-02',
     de: [['Aufwärmen', 'Beim Start eines Trainings bekommst du passende Aufwärmübungen mit Bildern, Schritt für Schritt.'], ['Dehnen', 'Nach dem Training schlägt dir die App Dehnübungen für die trainierten Muskeln vor.'], ['Cardio im Plan', 'Beim Bearbeiten eines Plans fügst du mit „+ Cardio“ auch Laufband, Rad und Co. ein.'], ['Training ohne Plan', 'Freies Training, Cardio und Kalender gibt es jetzt auch ohne Plan.']],
     en: [['Warm-up', 'When you start a workout you get matching warm-up exercises with pictures, step by step.'], ['Stretching', 'After your workout the app suggests stretches for the muscles you trained.'], ['Cardio in your plan', 'When editing a plan, “+ Cardio” adds treadmill, bike and more.'], ['Training without a plan', 'Free workouts, cardio and the calendar now work without a plan too.']] },

@@ -82,8 +82,8 @@ vec3 col=c*(df*vec3(1.22,1.16,1.1)+sk*a*vec3(.51,.5,.55)+a*.16)+sp*pow(max(dot(n
 return col;}
 void main(){vec3 c=vec3(0);for(float i=0.;i<AA;i++)for(float j=0.;j<AA;j++){vec2 q=gl_FragCoord.xy+T+(vec2(i,j)+.5)/AA-.5;c+=pow(clamp(shade((2.*q-R)/R.y),0.,1.),vec3(1./2.2));}O=vec4(c/(AA*AA),1);}`}
 
-function fit(sc,asp=1,pad=.9){const c=sc.cam,S=sc.S,pts=[];
- for(const p of S.P){if(p.t==0)for(const i of[1,-1])for(const j of[1,-1])for(const k of[1,-1])pts.push(V.add(p.c,V.add(V.mul(p.x,i*p.h[0]),V.add(V.mul(p.y,j*p.h[1]),V.mul(p.z,k*p.h[2])))));else for(const e of[p.a,p.b]){const n=V.norm(V.sub(p.b,p.a));if(p.t==1||p.r<.05)pts.push(e);else for(let i=0;i<8;i++){const r=V.perp([Math.sin(i*.785)+.01,Math.cos(i*.785),Math.sin(i*.785+.4)],n);pts.push(V.add(e,V.mul(r,p.r)))}}}
- for(const b of S.B)if(b.rad)for(const[x,r]of[[b.x,b.rad[0]],[b.y,b.rad[1]],[b.z,b.rad[2]]])pts.push(V.add(b.c,V.mul(x,r)),V.sub(b.c,V.mul(x,r)));else pts.push(b.a,b.b);
+function fit(sc,asp=1,pad=.9){const c=sc.cam,pts=[];
+ for(const S of sc.also||[sc.S]){for(const p of S.P){if(p.t==0)for(const i of[1,-1])for(const j of[1,-1])for(const k of[1,-1])pts.push(V.add(p.c,V.add(V.mul(p.x,i*p.h[0]),V.add(V.mul(p.y,j*p.h[1]),V.mul(p.z,k*p.h[2])))));else for(const e of[p.a,p.b]){const n=V.norm(V.sub(p.b,p.a));if(p.t==1||p.r<.05)pts.push(e);else for(let i=0;i<8;i++){const r=V.perp([Math.sin(i*.785)+.01,Math.cos(i*.785),Math.sin(i*.785+.4)],n);pts.push(V.add(e,V.mul(r,p.r)))}}}
+ for(const b of S.B)if(b.rad)for(const[x,r]of[[b.x,b.rad[0]],[b.y,b.rad[1]],[b.z,b.rad[2]]])pts.push(V.add(b.c,V.mul(x,r)),V.sub(b.c,V.mul(x,r)));else pts.push(b.a,b.b)}
  for(let it=0;it<5;it++){const w=V.norm(V.sub(c.at,c.pos)),x=V.norm(V.cross(w,[0,1,0])),y=V.cross(x,w),q=pts.map(p=>{const r=V.sub(p,c.pos),d=V.dot(r,w);return[V.dot(r,x)/d,V.dot(r,y)/d]}),mm=i=>[Math.min(...q.map(a=>a[i])),Math.max(...q.map(a=>a[i]))],X=mm(0),Y=mm(1),D=V.len(V.sub(c.at,c.pos)),o=V.add(V.mul(x,(X[0]+X[1])/2*D),V.mul(y,(Y[0]+Y[1])/2*D));c.at=V.add(c.at,o);c.pos=V.add(c.pos,o);c.z=2*pad/Math.max((X[1]-X[0])/asp,Y[1]-Y[0])}
  return sc}

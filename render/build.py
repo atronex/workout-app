@@ -1,7 +1,8 @@
 """Rendert alle Bilder der App nach ../img und schreibt ../images.js.
 Aufruf: python3 build.py [nur diese Übungen ...]   (braucht Chrome und playwright)
 Neue Übung: in scenes.js SC['<id aus data.js>'] ergänzen und hier starten."""
-import sys,base64,json,subprocess,os,glob
+import sys,base64,json,subprocess,os,glob,io
+from PIL import Image
 from playwright.sync_api import sync_playwright
 H=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(H);I=R+'/img/'
 only=sys.argv[1:]
@@ -13,6 +14,15 @@ with sync_playwright() as p:
     ids=g.evaluate('Object.keys(SC)');bad=[i for i in ids if i[:2] not in ('c-','w-','s-') and not any(e['id']==i for e in lib)];assert not bad,bad
     for i in ids:
         if (not only or i in only) and (only or not os.path.exists(I+i+'.webp')): [out('([n,l])=>cut(SC[n](),440,440,l)',[i,l],i+('-m' if l else '')+'.webp') for l in (False,True)];print(i,flush=True)
+    # Bewegungen: FR Einzelbilder als Bogen mit 5 Spalten, wieder in zwei Ebenen (-a und -am)
+    FR=20;an=g.evaluate('Object.keys(AN)')
+    for i in an:
+        if 'a-'+i in only or (not only and not os.path.exists(I+i+'-a.webp')):
+            for l in (False,True):
+                sh=Image.new('RGBA',(2200,440*(FR//5)))
+                for k in range(FR): sh.paste(Image.open(io.BytesIO(base64.b64decode(g.evaluate('([n,t,l])=>cut(anim(n,t),440,440,l)',[i,k/(FR-1),l]).split(',')[1]))).convert('RGBA'),(k%5*440,k//5*440))
+                sh.save(I+i+('-am' if l else '-a')+'.webp',quality=82,method=6)
+            print('a-'+i,flush=True)
     # Leere Geräte für die Gewichtsgrafik (gear.js)
     gear=json.load(open(H+'/gear.json')) if os.path.exists(H+'/gear.json') else {}
     for n in g.evaluate('Object.keys(GS)'):
@@ -45,6 +55,6 @@ for v in 'fb':
             q=(ys-y)**2+(xs-x)**2;j=q.argmin();r+='abcdefghijk'[idx[ys[j],xs[j]]] if q[j]<=12 else '.'
         rows.append(r)
     grid[v]=rows
-open(R+'/images.js','w').write('/* Erzeugt von render/build.py, nicht von Hand ändern. */\nconst IMAGES = '+json.dumps({'ex':ids,'gear':gear,'maps':maps,'hit':grid},separators=(',',':'))+';\n')
+open(R+'/images.js','w').write('/* Erzeugt von render/build.py, nicht von Hand ändern. */\nconst IMAGES = '+json.dumps({'ex':ids,'anim':{i:FR for i in an if os.path.exists(I+i+'-a.webp')},'gear':gear,'maps':maps,'hit':grid},separators=(',',':'))+';\n')
 print('\n'.join(a+'  '+b for a,b in zip(grid['f'][::3],grid['b'][::3])))
 print(len(glob.glob(I+'*')),sum(map(os.path.getsize,glob.glob(I+'*')))//1024,'KB')

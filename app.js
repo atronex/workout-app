@@ -170,7 +170,7 @@ const picTag = (base, layers, cls, alt) => { const k = `${base}|${layers.join()}
 const pic = (id, cls = '', alt = '') => picTag(id, [id + '-m'], cls, alt);
 const mapPic = (v, m, sec = [], cls = '', alt = '') => picTag('m-' + v, [...new Set([m, ...sec])].map((x, i) => [`m${MUSCLES.indexOf(x)}-${v}`, i]).filter(([k]) => MAPS.has(k)).map(([k, i]) => k + (i ? '*' : '')), cls, alt);
 const loadPic = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/${n}.webp`; });
-async function bake(key) {
+async function bakeCv(key) {
   const [base, layers, w] = key.split('|'), col = bakeCol, im = await loadPic(base), W = Math.min(+w, im.width), H = Math.round(W * im.height / im.width), cv = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const out = cv(), g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, H);
   for (const n of layers ? layers.split(',') : []) {
@@ -179,7 +179,21 @@ async function bake(key) {
     g.globalAlpha = n.endsWith('*') ? .5 : 1; g.drawImage(c, 0, 0); g.globalAlpha = 1;
   }
   if (base.startsWith('m-')) { const f = g.createLinearGradient(0, 0, W, 0); f.addColorStop(0, '#0000'); f.addColorStop(.08, '#000'); f.addColorStop(.92, '#000'); f.addColorStop(1, '#0000'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = f; g.fillRect(0, 0, W, H); }
-  const b = blobOk && await new Promise(ok => out.toBlob(ok)); return [col, b ? URL.createObjectURL(b) : out.toDataURL()];
+  return [col, out];
+}
+async function bake(key) { const [col, out] = await bakeCv(key), b = blobOk && await new Promise(ok => out.toBlob(ok)); return [col, b ? URL.createObjectURL(b) : out.toDataURL()]; }
+// Bewegte Bilder: ein Bogen mit Einzelbildern (5 je Zeile), vor und zurück abgespielt und dazwischen überblendet. Nur der letzte Bogen bleibt im Speicher.
+const ANIM = IMAGES.anim || {}, PACE = { 'w-catcow': 6.5 }, movPic = id => pic(id, ANIM[id] ? 'mov' : ''); // PACE: Sekunden für hin und zurück
+let roll = {};
+async function playMov(el) {
+  const id = el.querySelector('img').dataset.p.split('|')[0], n = ANIM[id]; if (!n || el.querySelector('canvas') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (roll.k !== id + bakeCol) { const k = id + bakeCol; let r; try { r = (await bakeCv(`${id}-a|${id}-am|2200`))[1]; } catch { return; } if (!el.isConnected) return; roll = { k, r }; }
+  const src = roll.r, w = src.width / 5, c = document.createElement('canvas'), g = c.getContext('2d'), T = (PACE[id] || 3.2) * 1000; c.width = c.height = w; let t0 = 0;
+  const put = (i, a) => { g.globalAlpha = a; g.drawImage(src, i % 5 * w, Math.floor(i / 5) * w, w, w, 0, 0, w, w); };
+  const step = t => { if (!el.isConnected) return; t0 ||= t; const p = (1 + Math.cos((t - t0) / T * 2 * Math.PI)) / 2 * (n - 1), i = Math.min(n - 2, Math.floor(p)), f = Math.max(0, Math.min(1, (p - i) * 2 - .5)); // kurz überblenden, damit keine Doppelkanten stehen bleiben
+   
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, w); put(i, 1 - f); g.globalCompositeOperation = 'lighter'; put(i + 1, f); if (!c.isConnected) { el.append(c); el.classList.add('on'); } requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 async function bakeRun() {
   if (baking) return; baking = true;
@@ -191,7 +205,7 @@ async function bakeRun() {
 }
 const need = i => { const k = i.dataset.p; if (baked[k]) { if (i.getAttribute('src') !== baked[k]) i.src = baked[k]; } else if (!bakeQ.includes(k)) { bakeQ.push(k); bakeRun(); } };
 const picIO = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { picIO.unobserve(x.target); need(x.target); } }), { rootMargin: '400px' });
-new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1) (n.matches('img[data-p]') ? [n] : n.querySelectorAll('img[data-p]')).forEach(i => picIO.observe(i)); }).observe(document.documentElement, { childList: true, subtree: true });
+new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1) (n.matches('img[data-p]') ? [n] : n.querySelectorAll('img[data-p]')).forEach(i => { picIO.observe(i); const m = i.closest('.mov'); if (m) playMov(m); }); }).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('error', e => { const i = e.target; if (i.dataset?.p && /^blob:/.test(i.src) && blobOk) { blobOk = false; baked = {}; document.querySelectorAll('img[data-p]').forEach(need); } }, true); // falls Blob-Adressen gesperrt sind
 function retint(c) { if (c === bakeCol) return; const old = baked; bakeCol = c; baked = {}; bakeQ = []; document.querySelectorAll('img[data-p]').forEach(i => { picIO.unobserve(i); picIO.observe(i); }); setTimeout(() => Object.values(old).forEach(u => { if (/^blob:/.test(u)) URL.revokeObjectURL(u); }), 4000); }
 const picOf = e => HAS.has(e.id) ? e.id : e.base && !LIB.has(e.id) && HAS.has(e.base) && exById(e.base)?.equip === e.equip ? e.base : null;
@@ -275,7 +289,7 @@ function routine(kind, exs, i = 0) {
 }
 function rtShow() {
   clearInterval(rtT); const { ids, i, kind, side } = rt, id = ids[i], last = i === ids.length - 1, f = S.cur?.items[0], fe = f && exById(f.ex), can = id === 'sets' && fe && f.sets[0]?.w && fe.equip !== 'bw' && !f.sets.some(x => x.t === 'w' || x.done) && !L.isRamp(f.sets);
-  const [name, dose, text, img] = id === 'start' ? [tr('Locker in Bewegung kommen'), '5 min', tr('Laufband, Rad oder Crosstrainer in ruhigem Tempo. Du solltest dabei noch reden können.'), pic('c-bike')] : id === 'sets' ? [tr('Leichte Sätze'), fe ? shortName(fe) : '', tr('Mach deine erste Übung zuerst mit wenig Gewicht und steigere dich in zwei bis drei Sätzen.'), fe ? picOf(fe) ? pic(picOf(fe)) : mapPic(BACK.has(fe.muscle) ? 'b' : 'f', fe.muscle, fe.sec) : ''] : [mName(id), mDose(id), mText(id), pic(id)], sec = MOVES[id] ? mSec(id) : 0;
+  const [name, dose, text, img] = id === 'start' ? [tr('Locker in Bewegung kommen'), '5 min', tr('Laufband, Rad oder Crosstrainer in ruhigem Tempo. Du solltest dabei noch reden können.'), pic('c-bike')] : id === 'sets' ? [tr('Leichte Sätze'), fe ? shortName(fe) : '', tr('Mach deine erste Übung zuerst mit wenig Gewicht und steigere dich in zwei bis drei Sätzen.'), fe ? picOf(fe) ? pic(picOf(fe)) : mapPic(BACK.has(fe.muscle) ? 'b' : 'f', fe.muscle, fe.sec) : ''] : [mName(id), mDose(id), mText(id), movPic(id)], sec = MOVES[id] ? mSec(id) : 0;
   open(kind === 'w' ? tr('Aufwärmen') : tr('Dehnen'), `<div class="rt"><div class="dots" aria-label="${i + 1} / ${ids.length}">${ids.map((x, k) => `<i class="${k < i ? 'did' : k === i ? 'on' : ''}"></i>`).join('')}</div>
     <div class="cbig">${img}</div><h3>${esc(name)}</h3><p class="num rtd">${esc(dose)}</p><p class="s">${text}</p>
     ${sec ? `<button class="btn go wide num" id="rt-t" data-a="rtTimer">${MOVES[id][3] === 'je' ? `${tr('Seite')} ${side}: ` : ''}${sec} s ${tr('starten')}</button>` : ''}
@@ -703,7 +717,8 @@ let wheelT = 0;
 document.addEventListener('wheel', e => { if (!e.target.closest('.days') || Math.abs(e.deltaX) < 12 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return; const now = performance.now(), fresh = now - wheelT > 180; wheelT = now; if (!fresh) return; const l = dayEls(), n = l[l.findIndex(x => !x.inert) + Math.sign(e.deltaX)]; if (n) slideDay(n.dataset.day); }, { passive: true });
 
 // ---------- Neuigkeiten nach einem Update (news.js) ----------
-const SEEN = 'workout.seen', verNum = v => { const [, y, m, d, l] = /^(\d+)\.(\d+)\.(\d+)([a-z]*)/.exec(v) || [0, 0, 0, 0, '']; return ((y * 100 + +m) * 100 + +d) * 1000 + [...l].reduce((x, c) => x * 26 + c.charCodeAt(0) - 96, 0); };
+// Nach z kommt aa, ab, ac. 27.1.2za war ein Ausrutscher und zählt als aa.
+const SEEN = 'workout.seen', verNum = v => { const [, y, m, d, l] = /^(\d+)\.(\d+)\.(\d+)([a-z]*)/.exec(v.replace('27.1.2za', '27.1.2aa')) || [0, 0, 0, 0, '']; return ((y * 100 + +m) * 100 + +d) * 1000 + [...l].reduce((x, c) => x * 26 + c.charCodeAt(0) - 96, 0); };
 const newsHtml = l => l.map((n, i) => `<div class="news">${l.length > 1 ? `<h3>${i ? '' : tr('Neu') + ', '}${dfmt(new Date(n.d + 'T12:00'), { day: 'numeric', month: 'long' })}</h3>` : ''}<ul>${n[LANG === 'en' ? 'en' : 'de'].map(([t, x]) => `<li><b>${esc(t)}</b>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 function showNews() {
   if (S.cur || sheet.open) return; let seen = null; try { seen = localStorage.getItem(SEEN); localStorage.setItem(SEEN, VERSION); } catch { return; }
@@ -795,7 +810,7 @@ function toast(msg, undo) {
 sheet.addEventListener('close', () => document.body.append($('#toast')));
 // Blatt gleitet beim Schließen hinaus: eine Kopie ohne Kennungen übernimmt das, damit sofort weitergearbeitet werden kann
 sheet.addEventListener('close', () => {
-  if (calm() || sheet.open || !sheet.firstChild) return; const g = document.createElement('div'); g.className = 'ghost'; g.inert = true; g.innerHTML = sheet.innerHTML; g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); g.querySelectorAll('[data-a],[data-c]').forEach(x => { delete x.dataset.a; delete x.dataset.c; }); sheet.innerHTML = '';
+  if (calm() || sheet.open || !sheet.firstChild) return; const g = document.createElement('div'); g.className = 'ghost'; g.inert = true; g.innerHTML = sheet.innerHTML; g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); const mv = sheet.querySelectorAll('canvas'); g.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d').drawImage(mv[i], 0, 0)); g.querySelectorAll('[data-a],[data-c]').forEach(x => { delete x.dataset.a; delete x.dataset.c; }); sheet.innerHTML = '';
   g.style.height = (sheetH || innerHeight * .6) + 'px'; document.body.append(g); g.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], { duration: 230, easing: 'cubic-bezier(.4,0,.9,.6)' }).onfinish = () => g.remove();
 });
 function undoable(msg, fn) { const snap = JSON.stringify(S); fn(); Store.save('all'); render(true); toast(msg, () => { Store.replace(JSON.parse(snap)); S = Store.get(); render(true); }); }
@@ -1016,7 +1031,7 @@ const A = {
     pick(tr('Andere Übung zuordnen'), id => { close(); undoable(tr('Übung neu zugeordnet'), () => { const s = S.sessions.find(x => x.id === d.id); s.items[d.i].ex = id; s.items = merge(s.items); s.ed = true; }); A.sess(d); }, `<p class="s" style="padding-bottom:10px">${tr('Anderes Gerät? Lege eine Variante an.')}</p><div class="row wrap" style="padding-bottom:14px"><button class="btn main" data-a="variant" data-id="${esc(ex)}" data-cb="picked">${tr('Neue Variante anlegen')}</button></div>`);
   },
   exTab(d) { ui.exTab = d.k; render(); },
-  moveInfo(d) { const k = d.k; open(mName(k), `<div class="rt"><div class="cbig">${pic(k)}</div><p><b>${mMus(k).map(tr).join(', ')}</b></p><p class="num rtd">${mDose(k)}</p><p class="s">${mText(k)}</p><button class="btn main wide" data-a="close">${tr('Alles klar')}</button></div>`); },
+  moveInfo(d) { const k = d.k; open(mName(k), `<div class="rt"><div class="cbig">${movPic(k)}</div><p><b>${mMus(k).map(tr).join(', ')}</b></p><p class="num rtd">${mDose(k)}</p><p class="s">${mText(k)}</p><button class="btn main wide" data-a="close">${tr('Alles klar')}</button></div>`); },
   warmUp() { routine('w', dayEx()); }, stretch(d) { routine('s', (S.sessions.find(x => x.id === d.id)?.items || S.cur?.items || []).map(i => i.ex)); },
   rtGo(d) { const i = rt.i + +d.d; if (i >= rt.ids.length) { clearInterval(rtT); if (rt.kind === 'w' && S.cur) { S.cur.warm = true; Store.save(); } close(); render(true); return; } rt.i = Math.max(0, i); rt.side = 1; rtShow(); },
   rtSets() { S.cur.i = 0; S.cur.warm = true; clearInterval(rtT); close(); A.warm(); },

@@ -10,9 +10,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}input[type=checkbox]{accent-color:light-dark(#32143f,#ffcf24)}
-html{overflow-x:clip}html:has(dialog[open]){overflow:hidden}html:has(.violet){background:var(--field)}
+html{overflow-x:clip}html:has(dialog[open]){overflow:hidden}body.violet{background:var(--field)}body.violet.low{background:var(--bg)}
 body{min-height:100vh;min-height:100dvh;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
-main{flex:1 0 auto;overflow-x:clip}
+main{flex:1 0 auto;background:var(--bg);overflow-x:clip}
 #foot{position:sticky;bottom:0;z-index:5;background:var(--bg)}
 /* iPhone, App am Home-Bildschirm: iOS 26 zeichnet oben rund 40 px Unschärfe, außer dort liegt ein fester, deckender
    Streifen über die ganze Breite, höher als 10 px. Dann übernimmt iOS dessen Farbe für die Statusleiste. */

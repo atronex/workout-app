@@ -295,6 +295,17 @@
     return { sessions: [...by.values()].sort((a, b) => a.start - b.start), names, skipped, nsets };
   }
 
-  const api = { factor: () => 1, isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
+  // Sprünge im Verlauf: Das übliche Gewicht ändert sich von einem Training zum nächsten um mehr als das 1,7-Fache
+  // und bleibt dort. Meist war es ein anderes Gerät oder anders gezählt. Liefert die Stellen, ältestes zuerst.
+  function jumps(sessions, exId) {
+    const h = historyOf(sessions, exId).reverse().map(x => ({ ts: x.ts, w: Math.max(...x.sets.map(s => s.w || 0)) })).filter(x => x.w > 0), out = [];
+    const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+    for (let i = 2; i <= h.length - 2; i++) {
+      const A = h.slice(Math.max(0, i - 3), i).map(x => x.w), B = h.slice(i, i + 3).map(x => x.w), a = med(A), b = med(B), q = b / a;
+      if ((q >= 1.7 && Math.min(...B) > Math.max(...A)) || (q <= 1 / 1.7 && Math.max(...B) < Math.min(...A))) if (!out.length || i > out.at(-1).i + 2) out.push({ i, ts: h[i].ts, before: h[i - 1].ts, a, b });
+    }
+    return out;
+  }
+  const api = { jumps, factor: () => 1, isRamp, derivePlan, guessUnit, buildCardio, DAY, roundTo, working, e1rm, mainWeight, historyOf, suggest, warmups, plates, trend, bests, weekStart, muscleSets, parseCSV, guessCols, dateParser, buildImport, nameKey, norm, hash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Logic = api;
 })(typeof self !== 'undefined' ? self : this);

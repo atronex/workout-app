@@ -71,3 +71,13 @@ test('Zählweise: Verlauf wird umgerechnet', () => {
   const S = [{ id: 1, start: 1, end: 2, items: [{ ex: 'a', side: true, sets: [{ w: 50, r: 8 }] }] }, { id: 2, start: 3, end: 4, items: [{ ex: 'a', side: false, sets: [{ w: 90, r: 8 }] }] }];
   L.factor = (id, i) => i.side ? 2 : 1; a.deepEqual(L.historyOf(S, 'a').map(h => h.sets[0].w), [90, 100]); L.factor = () => 1;
 });
+test('Hevy in Pfund, englische und deutsche Datumsangaben', () => {
+  const f = (w, d) => { const [h, ...r] = L.parseCSV(`title,start_time,end_time,exercise_title,set_index,set_type,${w},reps\nPush,"${d}","",Squat (Barbell),0,dropset,100,8\n`), c = L.guessCols(h); return L.buildImport(r, c, L.guessUnit(r, c, h)).sessions[0]; };
+  a.equal(f('weight_lbs', 'Mar 28, 2025, 5:29 PM').items[0].sets[0].w, 45.36); a.equal(new Date(f('weight_kg', 'Mar 28, 2025, 5:29 PM').start).getHours(), 17);
+  a.equal(new Date(f('weight_kg', '28 Dez. 2025, 17:29').start).getMonth(), 11); a.equal(f('weight_kg', '28 Dez. 2025, 17:29').items[0].sets[0].w, 100);
+});
+test('Sprünge im Verlauf', () => {
+  const mk = ws => ws.map((w, i) => ({ id: 's' + i, start: i * 1e6 + 1, end: i * 1e6 + 2, items: [{ ex: 'x', sets: [{ w, r: 10 }] }] }));
+  const j = L.jumps(mk([185, 190, 190, 60, 60, 62.5]), 'x'); a.equal(j.length, 1); a.equal(j[0].i, 3); a.equal(j[0].a, 190); a.equal(j[0].b, 60);
+  a.equal(L.jumps(mk([50, 52.5, 55, 57.5, 60, 62.5]), 'x').length, 0); a.equal(L.jumps(mk([60, 60, 20, 60, 60]), 'x').length, 0);
+});

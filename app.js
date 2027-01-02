@@ -144,7 +144,7 @@ function vHome() {
   const p = plan(), d = nextDay(), log = done(), demo = S.sessions.some(s => s.demo);
   if (!p) return `<section class="field"><header class="top in"><h1>${tr('Erstelle deinen Plan')}</h1>${corner()}</header>
     <div class="in">${gear(LIB.get('bench'), 100).replace(/<p class="load.*$/, '')}<button class="save" style="margin-top:22px" data-a="newPlan">${tr('Plan erstellen')}</button></div></section>
-    <div class="in"><div class="sec stack">${canDerive() ? '<button class="btn wide" data-a="fromLog">' + tr('Plan aus meinen Trainings') + '</button>' : ''}<button class="btn wide" data-a="data">${tr('Aus Caliber oder Hevy importieren')}</button>${Cloud.available() && !Cloud.user() && !Cloud.pending() ? '<button class="btn wide" data-a="login">' + tr('Ich habe schon ein Konto') + '</button>' : ''}</div>${demo ? '<button class="lnk" data-a="demoOff">' + tr('Beispieldaten entfernen') + '</button>' : ''}</div>`;
+    <div class="in"><div class="sec stack">${canDerive() ? '<button class="btn wide" data-a="fromLog">' + tr('Plan aus meinen Trainings') + '</button>' : ''}${Cloud.available() && !Cloud.user() && !Cloud.pending() ? '<button class="btn wide" data-a="login">' + tr('Ich habe schon ein Konto') + '</button>' : ''}</div>${demo ? '<button class="lnk" data-a="demoOff">' + tr('Beispieldaten entfernen') + '</button>' : ''}</div>`;
   const now = new Date(), topW = g => Math.max(0, ...g.sets.map(s => s.w || 0)) || null, free = ui.day === 'free', cur = free ? 'free' : d?.id;
   const row = i => { const e = exById(i.ex); if (!e) return ''; const g = sug(i.ex, i), w = topW(g), up = g.move === 'up';
     return `<li>${thumb(e)}<div class="grow"><b>${esc(shortName(e))}${extra(e) ? ` <small>${extra(e)}</small>` : ''}</b><small>${pl(i.sets, tr('Satz'), tr('Sätze'))}, ${i.min === i.max ? i.min : `${i.min}–${i.max}`} ${tr('Wdh.')}</small></div>${w ? `<span class="kg ${up ? 'up' : ''}">${up ? '↑ ' : ''}${kg(w)}</span>` : ''}</li>`; };
@@ -250,23 +250,43 @@ function progEx() {
   return Object.entries(n).filter(([k]) => exById(k)).sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 let series = [];
+// Auffälliger Sprung, den man noch nicht bestätigt hat
+const openJump = id => L.jumps(S.sessions, id).filter(j => j.ts > (S.exo[id]?.jumpOk || 0)).at(-1);
+
+// ---------- Alte Werte korrigieren: Zeitraum wählen, dann anderes Gerät zuordnen oder umrechnen ----------
+let fx = null;
+function fixSheet() {
+  const h = L.historyOf(S.sessions, fx.ex).reverse(), e = exById(fx.ex), top = x => Math.max(0, ...x.sets.map(s => s.w || 0)), dd = { day: 'numeric', month: 'short', year: '2-digit' };
+  const dates = Object.fromEntries(h.map(x => [x.ts, `${dfmt(x.ts, dd)}: ${kg(top(x))}`])), hit = h.filter(x => x.ts >= fx.from && x.ts <= fx.to), ref = hit.length ? top(hit.at(-1)) : 0;
+  const kin = familyOf(fx.ex).filter(x => x.id !== fx.ex), acts = { ex: tr('War ein anderes Gerät'), half: tr('Halbieren (war für beide Seiten)'), dbl: tr('Verdoppeln (war nur eine Seite)'), lbs: tr('Pfund in kg umrechnen'), own: tr('Selbst umrechnen') };
+  const f = fx.f = { half: .5, dbl: 2, lbs: .45359237, own: ref && parse(fx.own) > 0 ? parse(fx.own) / ref : 1 }[fx.act] || 1;
+  open(tr('Alte Werte korrigieren'), `<div class="stack"><h3>${esc(e.name)}</h3><label>${tr('Von')}<select id="fx-from" data-c="fx" data-k="from">${opts(dates, fx.from)}</select></label><label>${tr('Bis')}<select id="fx-to" data-c="fx" data-k="to">${opts(dates, fx.to)}</select></label>
+    <label>${tr('Was soll passieren?')}<select id="fx-act" data-c="fx" data-k="act">${opts(acts, fx.act)}</select></label>
+    ${fx.act === 'ex' ? `<label>${tr('Gerät')}<select id="fx-dst" data-c="fx" data-k="dst">${opts({ new: tr('Neue Variante'), ...Object.fromEntries(kin.map(x => [x.id, x.name])) }, fx.dst)}</select></label>${fx.dst === 'new' ? `<label>${tr('Name')}<input id="fx-name" data-c="fx" data-k="name" value="${esc(fx.name)}"></label>` : ''}` : ''}
+    ${fx.act === 'own' ? `<label>${tr('Aus')} ${kg(ref)} ${tr('werden, kg')}<input id="fx-own" data-c="fx" data-k="own" inputmode="decimal" value="${esc(fx.own)}"></label>` : ''}
+    <p class="note num">${pl(hit.length, tr('Training'), tr('Trainings'))}${fx.act === 'ex' || !hit.length ? '' : `, ${tr('zuletzt')} ${fmt(ref)} → ${kg(scaleW(ref, f))}`}</p>
+    <button class="btn main" data-a="fixDo" ${hit.length && (fx.act !== 'own' || f !== 1) ? '' : 'disabled'}>${tr('Übernehmen')}</button></div>`);
+}
+const scaleW = (w, f) => { const x = w * f, q = Math.round(x * 4) / 4; return Math.abs(x - q) < .06 ? q : Math.round(x * 100) / 100; };
 function vProg() {
   const id = progEx();
-  if (!id) return `${head(tr('Fortschritt'))}<div class="in"><p>${tr('Nach deinem ersten Training siehst du hier deinen Fortschritt.')}</p><div class="row wrap" style="padding-top:16px"><button class="btn main" data-a="data">${tr('Daten importieren')}</button></div></div>`;
+  if (!id) return `${head(tr('Fortschritt'))}<div class="in"><p>${tr('Nach deinem ersten Training siehst du hier deinen Fortschritt.')}</p><div class="row wrap" style="padding-top:16px"></div></div>`;
   const ex = exById(id), noW = ex.assist || ex.equip === 'bw' && !L.historyOf(S.sessions, id).some(h => h.sets.some(s => s.w)), met = noW ? 'reps' : ui.metric, unit = met === 'reps' ? tr('Wdh.') : unitTxt(ex, modeOf(ex));
   const fam = familyOf(id).filter(e => e.id === id || L.historyOf(S.sessions, e.id).length), from = ui.range ? Date.now() - ui.range * L.DAY : 0;
   series = (ui.cmp && fam.length > 1 ? fam : [ex]).slice(0, 3).map((e, i) => ({ e, c: `var(--s${i + 1})`, pts: L.trend(S.sessions, e.id, met).filter(p => p.ts >= from) }));
   const b = L.bests(S.sessions, id), ws = L.weekStart(Date.now()), week = L.muscleSets(S.sessions, exById, ws, Infinity), prev = L.muscleSets(S.sessions, exById, ws - 28 * L.DAY, ws);
   const ms = MUSCLES.filter(m => week[m] || prev[m]), mx = Math.max(12, ...ms.map(m => Math.max(week[m] || 0, (prev[m] || 0) / 4))), day = { day: 'numeric', month: 'short', year: '2-digit' };
-  const hist = L.historyOf(S.sessions, id);
+  const hist = L.historyOf(S.sessions, id), jump = openJump(id), others = [...new Set(S.sessions.flatMap(s => s.items.map(i => i.ex)))].filter(x => x !== id && exById(x) && openJump(x));
   return `${head(tr('Fortschritt'))}<div class="in"><button class="btn wide row" style="justify-content:space-between" data-a="progPick"><span>${esc(ex.name)}</span>${ic2('down')}</button>
    ${noW ? '' : `<div class="chips" style="padding-top:12px">${Object.entries(METRIC).map(([k, t]) => `<button class="chip" data-a="metric" data-k="${k}" aria-pressed="${met === k}">${t}</button>`).join('')}</div>`}
    <div class="chips">${[[90, tr('3 Monate')], [365, tr('1 Jahr')], [0, tr('Alles')]].map(([k, t]) => `<button class="chip" data-a="range" data-k="${k}" aria-pressed="${ui.range === k}">${t}</button>`).join('')}${fam.length > 1 ? `<button class="chip" data-a="cmp" aria-pressed="${ui.cmp}">${tr('Varianten vergleichen')}</button>` : ''}</div>
    <div class="plot" data-unit="${unit}"><svg id="plot" role="img" aria-label="${tr('Verlauf')} ${esc(METRIC[met])}"></svg></div><p class="tip num" id="tip"></p>
    ${series.length > 1 ? `<p class="leg">${series.map(s => `<span><i style="background:${s.c}"></i>${esc(s.e.name)}</span>`).join('')}</p>` : ''}
    <div class="best num" style="margin-top:12px">${[[ex.assist ? tr('Meiste Hilfe') : tr('Schwerster Satz'), b.w && b.w.w ? kg(b.w.w) : '–', b.w && b.w.w ? `× ${b.w.r}, ${dfmt(b.w.ts, day)}` : ''], [tr('Bestes 1RM'), b.e && !noW ? kg(r1(b.e.e)) : '–', b.e && !noW ? `${fmt(b.e.w)} × ${b.e.r}, ${dfmt(b.e.ts, day)}` : ''], [tr('Meiste Wdh.'), b.r ? b.r.r : '–', b.r ? `${b.r.w ? kg(b.r.w) + ', ' : ''}${dfmt(b.r.ts, day)}` : '']].map(([t, v, s]) => `<div><small>${t}</small><b>${v}</b><small>${s}</small></div>`).join('')}</div>
-   <details><summary>${tr('Alle Werte')}</summary><table class="tb"><tr><th>${tr('Datum')}</th><th>${tr('Sätze')}</th></tr>${hist.slice(0, 200).map(h => `<tr><td>${dfmt(h.ts, day)}</td><td>${h.sets.map(s => `${fmt(s.w)}×${s.r}`).join(', ')}</td></tr>`).join('')}</table></details>
+   ${jump ? `<div class="note stack" style="margin-top:12px"><p>${tr('Am')} ${dfmt(jump.ts, day)} ${tr('springt das Gewicht von')} ${fmt(jump.a)} ${tr('auf')} ${kg(jump.b)}. ${tr('Anderes Gerät oder anders gezählt?')}</p><div class="row wrap"><button class="btn main" data-a="fix" data-id="${esc(id)}">${tr('Korrigieren')}</button><button class="btn" data-a="jumpOk" data-id="${esc(id)}" data-ts="${jump.ts}">${tr('Passt so')}</button></div></div>` : ''}
+   <details><summary>${tr('Alle Werte')}</summary><button class="btn" style="margin-bottom:8px" data-a="fix" data-id="${esc(id)}">${tr('Alte Werte korrigieren')}</button><table class="tb"><tr><th>${tr('Datum')}</th><th>${tr('Sätze')}</th></tr>${hist.slice(0, 200).map(h => `<tr><td>${dfmt(h.ts, day)}</td><td>${h.sets.map(s => `${fmt(s.w)}×${s.r}`).join(', ')}</td></tr>`).join('')}</table></details>
    ${noW ? '' : '<details><summary>' + tr('Was ist das 1RM?') + '</summary><p class="s" style="padding-bottom:12px">' + tr('Das Gewicht, das du voraussichtlich genau einmal schaffst. Die App schätzt es aus deinen Sätzen mit höchstens 15 Wiederholungen.') + '</p></details>'}
+   ${others.length ? `<section class="sec"><h2>${tr('Gewichte prüfen')}</h2><p class="s" style="margin:-4px 0 8px">${tr('Hier springt das Gewicht stark.')}</p><div class="list">${others.map(x => `<button class="li" data-a="goProg" data-id="${esc(x)}"><span class="grow"><b>${esc(exName(x))}</b></span>${(j => `<small class="num">${fmt(j.a)} → ${kg(j.b)}</small>`)(openJump(x))}</button>`).join('')}</div></section>` : ''}
    <section class="sec"><h2>${tr('Sätze pro Muskel diese Woche')}</h2><p class="s" style="margin:-4px 0 8px">${tr('Strich: Schnitt der letzten 4 Wochen')}</p>${ms.map(m => `<div class="bar num" title="${tr(m)}: ${fmt(week[m] || 0)} ${tr('Sätze, Schnitt')} ${fmt(Math.round((prev[m] || 0) / 4 * 10) / 10)}"><span>${tr(m)}</span><div><i style="width:${(week[m] || 0) / mx * 100}%"></i>${prev[m] ? `<u style="left:${prev[m] / 4 / mx * 100}%"></u>` : ''}</div><span>${fmt(week[m] || 0)}</span></div>`).join('')}</section><div class="end"></div></div>`;
 }
 function drawPlot(hover) {
@@ -488,6 +508,20 @@ const A = {
   },
   tick(d) { const s = curItem().sets[+d.i]; if (s.done) { s.done = false; S.cur.k = +d.i; Store.save(); render(true); } else { S.cur.k = +d.i; A.saveSet(); } },
   addSet() { const it = curItem(), l = it.sets.at(-1); it.sets.push({ w: l?.w ?? null, p: l?.p ?? null, r: l?.r ?? it.sch.min, t: 'n', done: false }); S.cur.k = it.sets.length - 1; Store.save(); render(true); },
+  goProg(d) { ui.prog = d.id; render(); },
+  jumpOk(d) { S.exo[d.id] = { ...S.exo[d.id], jumpOk: +d.ts }; Store.save(); render(true); },
+  fix(d) {
+    const h = L.historyOf(S.sessions, d.id), all = L.jumps(S.sessions, d.id), i = all.findIndex(j => j.ts === openJump(d.id)?.ts), j = all[i];
+    fx = { ex: d.id, from: i > 0 ? all[i - 1].ts : h.at(-1).ts, to: j ? j.before : h[0].ts, act: 'ex', dst: 'new', name: `${exName(d.id)} 2`, own: '' }; fixSheet();
+  },
+  fixDo() {
+    const { ex, from, to, act, dst, name, f } = fx, e = exById(ex), nm = name.trim(); if (act === 'ex' && dst === 'new' && !nm) return toast(tr('Gib der Übung einen Namen.'));
+    close(); undoable(tr('Alte Werte korrigiert'), () => {
+      let id = dst; if (act === 'ex' && dst === 'new') { id = 'x' + uid(); S.ex.push({ id, name: nm, base: rootOf(ex), muscle: e.muscle, sec: e.sec || [], equip: e.equip, step: e.step, bar: e.bar, rule: e.rule, ...(e.side != null ? { side: e.side } : {}), ...(e.mode ? { mode: e.mode } : {}) }); }
+      S.sessions.forEach(s => { if (s.start < from || s.start > to || !s.items.some(i => i.ex === ex)) return; s.ed = true;
+        s.items.forEach(i => { if (i.ex !== ex) return; if (act === 'ex') i.ex = id; else i.sets.forEach(x => { if (x.w) x.w = scaleW(x.w, f); }); }); if (act === 'ex') s.items = merge(s.items); });
+    });
+  },
   delSet() { const it = curItem(), k = S.cur.k; undoable(tr('Satz entfernt'), () => { it.sets.splice(k, 1); S.cur.k = Math.max(0, Math.min(k, it.sets.length - 1)); }); },
   warm() { const it = curItem(), w = L.warmups(it.sets[0].w, eff(exById(it.ex), it.side)); it.sets.unshift(...w.map(x => ({ ...x, t: 'w', done: false }))); S.cur.k = 0; Store.save(); render(true); },
   addEx() { pick(tr('Übung hinzufügen'), id => { S.cur.items.push(mkItem(id, { sets: 3, min: 8, max: 12, rest: S.restDef })); S.cur.i = S.cur.items.length - 1; S.cur.k = 0; close(); Store.save(); render(); }); },
@@ -650,6 +684,7 @@ const C = {
   w(el, e) { curSet().w = parse(el.value); if (curSet().w < 0) curSet().w = 0; live(); if (e.type === 'change') { el.value = fmt(curSet().w); Store.save(); } },
   r(el, e) { const v = Math.round(parse(el.value) || 0); curSet().r = v > 0 ? Math.min(v, 999) : null; live(); if (e.type === 'change') Store.save(); },
   note(el) { curItem().note = el.value; Store.save(); }, sch(el, e) { if (e.type === 'change') num(curItem().sch, el); },
+  fx(el, e) { const k = el.dataset.k; if (k === 'name' || k === 'own') { fx[k] = el.value; if (k === 'own' && e.type === 'change') fixSheet(); return; } if (e.type !== 'change') return; fx[k] = k === 'from' || k === 'to' ? +el.value : el.value; if (fx.from > fx.to) fx[k === 'from' ? 'to' : 'from'] = fx[k]; fixSheet(); },
   feq(el) { eqFields(el.value); },
   q(el, e) { if (e.type === 'input') { ui.q = el.value; $('#body').hidden = !!ui.q.trim(); $('#exlist').innerHTML = exRows(el.dataset.cb); } },
   pname(el) { eP().name = el.value; Store.save(); }, dname(el) { eP().days[el.dataset.d].name = el.value; Store.save(); },
@@ -667,6 +702,8 @@ document.addEventListener('focusin', e => { if (e.target.matches('.step input, .
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])') && !e.target.form) e.target.blur(); });
 
 // ---------- Start ----------
+// Über den Rand gezogen: oben die Farbe des Kopfbereichs, unten die der Leiste
+addEventListener('scroll', () => document.body.classList.toggle('low', page.scrollTop > (page.scrollHeight - innerHeight) / 2), { passive: true });
 new ResizeObserver(() => document.documentElement.style.setProperty('--foot', $('#foot').offsetHeight + 'px')).observe($('#foot'));
 // Am Home-Bildschirm des iPhones: iOS legt einen Weichzeichner über den oberen Rand (siehe style.css, .ios)
 if (navigator.standalone) document.documentElement.classList.add('ios');

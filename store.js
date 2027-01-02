@@ -8,8 +8,8 @@
    S.base merkt sich, wie jeder Eintrag beim letzten Abgleich aussah. Hat ihn nur eine Seite geändert
    oder gelöscht, gilt deren Stand. Uhrzeiten der Geräte spielen dafür keine Rolle. */
 const Store = (() => {
-  const KEY = 'workout.v1', SETS = ['plan', 'sound', 'disc', 'restDef', 'sideDef', 'lang', 'exLang', 'theme', 'tone', 'accent'];
-  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', lang: null, exLang: null, theme: 'auto', tone: 'violet', accent: null, body: null, bw: {}, sessions: [], base: {}, u: {}, synced: false, account: null });
+  const KEY = 'workout.v1', SETS = ['plan', 'sound', 'disc', 'restDef', 'sideDef', 'lang', 'exLang', 'theme', 'tone', 'accent', 'warmTip'];
+  const blank = () => ({ v: 1, ex: [], exo: {}, plans: [], plan: null, cur: null, rest: null, sound: true, disc: [20, 15, 10, 5, 2.5, 1.25], restDef: 90, sideDef: 'auto', lang: null, exLang: null, theme: 'auto', tone: 'violet', accent: null, warmTip: true, body: null, bw: {}, sessions: [], base: {}, u: {}, synced: false, account: null });
   let S = blank(), col = null, timer = 0, status = 'local', localOk = true, lastOk = 0, seen = null, why = '', gen = 0, retry = 0, notify = () => {}, chain = Promise.resolve();
   const month = ts => { const d = new Date(ts); return `m-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const clone = x => JSON.parse(JSON.stringify(x));

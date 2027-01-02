@@ -1,6 +1,9 @@
 /* Neuigkeiten für Nutzer, neueste zuerst. Nur was man in der App merkt, kurz und ohne Technik, höchstens vier Punkte je Eintrag.
    v: Version, ab der es dabei ist; d: Datum; je Punkt [Titel, Erklärung]. Kleine Korrekturen brauchen keinen Eintrag. */
 const NEWS = [
+  { v: '27.1.2z', d: '2027-01-02',
+    de: [['Aufwärmen', 'Beim Start eines Trainings bekommst du passende Aufwärmübungen mit Bildern, Schritt für Schritt.'], ['Dehnen', 'Nach dem Training schlägt dir die App Dehnübungen für die trainierten Muskeln vor.'], ['Cardio im Plan', 'Beim Bearbeiten eines Plans fügst du mit „+ Cardio“ auch Laufband, Rad und Co. ein.'], ['Training ohne Plan', 'Freies Training, Cardio und Kalender gibt es jetzt auch ohne Plan.']],
+    en: [['Warm-up', 'When you start a workout you get matching warm-up exercises with pictures, step by step.'], ['Stretching', 'After your workout the app suggests stretches for the muscles you trained.'], ['Cardio in your plan', 'When editing a plan, “+ Cardio” adds treadmill, bike and more.'], ['Training without a plan', 'Free workouts, cardio and the calendar now work without a plan too.']] },
   { v: '27.1.2y', d: '2027-01-02',
     de: [['Kalorien', 'Die App schätzt jetzt bei Cardio und Krafttraining, wie viel du verbrannt hast. Dafür braucht sie nur dein Gewicht.'], ['Cardio in der Übungsliste', 'Unter Übungen gibt es jetzt einen eigenen Reiter für Cardio. Neu dabei: Pole Dance und Air Bike.']],
     en: [['Calories', 'The app now estimates how much you burned in cardio and strength workouts. It only needs your weight.'], ['Cardio in the exercise list', 'Exercises now has its own tab for cardio. New: pole dance and air bike.']] },

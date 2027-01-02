@@ -94,3 +94,8 @@ test('Kalorien', () => {
   a.ok(k('hike', { km: 4, hm: 500 }) > k('hike', { km: 4 }) + 350); a.ok(Math.abs(k('row', { km: 12 }) - 659) < 8); for (const t of ['tread', 'stair', 'bike', 'air', 'cross', 'row', 'run', 'walk', 'hike', 'cycle', 'swim', 'rope', 'pole', 'other']) for (const c of [{}, { km: .2 }, { km: 60 }, { fl: 900 }]) { const x = k(t, c); a.ok(x >= 100 && x <= 2000, t + JSON.stringify(c) + x); }
   const s = { start: 0, end: 36e5, items: [{ sets: Array(18).fill({}) }] }; a.ok(L.liftKcal(s, 80) > 280 && L.liftKcal(s, 80) < 400); a.ok(L.liftKcal({ ...s, end: 36e6 }, 80) < 800); a.equal(L.liftKcal(s, null), null);
 });
+test('Aufwärmen und Dehnen', () => {
+  const src = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'), [M, MUS] = new Function(src('data.js') + src('moves.js') + ';return [MOVES, MUSCLES]')(), img = new Function(src('images.js') + ';return IMAGES')();
+  for (const k in M) { a.equal(M[k].length, 6, k); a.ok(img.ex.includes(k), 'Bild ' + k); M[k][2].split(' ').forEach(m => a.ok(MUS.includes(m) || m === 'Nacken', k + ' ' + m)); }
+  for (const m of MUS.filter(x => x !== 'Sonstige')) for (const t of ['w', 's']) a.ok(Object.keys(M).some(k => k[0] === t && M[k][2].split(' ').includes(m)), t + ' ' + m);
+});

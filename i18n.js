@@ -1,6 +1,7 @@
 /* Sprache der Oberfläche. Der deutsche Text ist der Schlüssel; tr() liefert ihn in der gewählten Sprache.
    Neue Texte: im Code tr('Text') schreiben und hier die englische Fassung ergänzen. Fehlt sie, bleibt der Text deutsch. */
 const EN = {
+ "Zum Sortieren halten und ziehen.": "Hold and drag to reorder.",
  "Einzelne auswählen": "Pick individually",
  "Bestwert": "best",
  "Zum ersten Mal trainiert": "First time trained",

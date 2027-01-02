@@ -134,6 +134,7 @@ const I = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', right: '<path d="M9 5l7 7-7 7"/>'
 };
 const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const ibh = (...a) => ib(...a).replace('class="ico"', 'class="ico kb"'); // nur für Tastatur und Vorlesefunktion sichtbar
 const ib = (k, a, label, d = '') => `<button class="ico" data-a="${a}" ${d} aria-label="${label}">${ic(k)}</button>`;
 const opts = (o, sel) => (Array.isArray(o) ? o.map(x => [x, x]) : Object.entries(o)).map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const corner = () => `<div class="corner"><button class="ico me" data-a="profile" aria-label="${tr('Profil und Einstellungen')}">${Cloud.user() ? `<b>${esc((Cloud.user().displayName || Cloud.user().email || '?')[0].toUpperCase())}</b>` : ic('user')}</button><small class="num">v${VERSION}</small></div>`;
@@ -146,12 +147,12 @@ function vHome() {
     <div class="in">${gear(LIB.get('bench'), 100).replace(/<p class="load.*$/, '')}<button class="save" style="margin-top:22px" data-a="newPlan">${tr('Plan erstellen')}</button></div></section>
     <div class="in"><div class="sec stack">${canDerive() ? '<button class="btn wide" data-a="fromLog">' + tr('Plan aus meinen Trainings') + '</button>' : ''}${Cloud.available() && !Cloud.user() && !Cloud.pending() ? '<button class="btn wide" data-a="login">' + tr('Ich habe schon ein Konto') + '</button>' : ''}</div>${demo ? '<button class="lnk" data-a="demoOff">' + tr('Beispieldaten entfernen') + '</button>' : ''}</div>`;
   const now = new Date(), topW = g => Math.max(0, ...g.sets.map(s => s.w || 0)) || null, free = ui.day === 'free', cur = free ? 'free' : d?.id;
-  const row = i => { const e = exById(i.ex); if (!e) return ''; const g = sug(i.ex, i), w = topW(g), up = g.move === 'up';
-    return `<li>${thumb(e)}<div class="grow"><b>${esc(shortName(e))}${extra(e) ? ` <small>${extra(e)}</small>` : ''}</b><small>${pl(i.sets, tr('Satz'), tr('Sätze'))}, ${i.min === i.max ? i.min : `${i.min}–${i.max}`} ${tr('Wdh.')}</small></div>${w ? `<span class="kg ${up ? 'up' : ''}">${up ? '↑ ' : ''}${kg(w)}</span>` : ''}</li>`; };
+  const row = (i, n) => { const e = exById(i.ex); if (!e) return ''; const g = sug(i.ex, i), w = topW(g), up = g.move === 'up';
+    return `<li data-i="${n}">${thumb(e)}<div class="grow"><b>${esc(shortName(e))}${extra(e) ? ` <small>${extra(e)}</small>` : ''}</b><small>${pl(i.sets, tr('Satz'), tr('Sätze'))}, ${i.min === i.max ? i.min : `${i.min}–${i.max}`} ${tr('Wdh.')}</small></div>${w ? `<span class="kg ${up ? 'up' : ''}">${up ? '↑ ' : ''}${kg(w)}</span>` : ''}</li>`; };
   const tab = (id, name) => `<button class="chip" data-a="day" data-id="${id}" aria-pressed="${id === cur}">${name}</button>`;
   return `<section class="field home"><header class="top in"><div><h1>${tr('Training')}</h1><p class="s" style="margin-top:6px">${esc(p.name)}</p></div>${corner()}</header>
     <div class="in">${d ? `<div class="chips" id="days">${p.days.map(x => tab(x.id, esc(x.name))).join('')}${tab('free', tr('Frei'))}</div>
-    <div class="days">${p.days.map(x => `<ul class="todo num" data-day="${x.id}" ${x.id === cur ? '' : 'inert'}>${x.items.map(row).join('') || '<li>' + tr('Noch keine Übungen') + '</li>'}</ul>`).join('')}<div class="todo free" data-day="free" ${free ? '' : 'inert'}><b>${tr('Freies Training')}</b><p class="s">${tr('Du wählst die Übungen während des Trainings.')}</p></div></div>
+    <div class="days">${p.days.map(x => `<ul class="todo num" data-sort="day" data-day="${x.id}" ${x.id === cur ? '' : 'inert'}>${x.items.map(row).join('') || '<li>' + tr('Noch keine Übungen') + '</li>'}</ul>`).join('')}<div class="todo free" data-day="free" ${free ? '' : 'inert'}><b>${tr('Freies Training')}</b><p class="s">${tr('Du wählst die Übungen während des Trainings.')}</p></div></div>
     <button class="save stick" data-a="start" data-id="${cur}">${tr('Training starten')}</button>` : `<button class="save" data-a="editPlan" data-id="${p.id}">${tr('Plan bearbeiten')}</button>`}</div></section>
   <div class="in">${demo ? `<p class="note" style="margin-top:16px">${tr('Das sind Beispieldaten.')} <button class="lnk" data-a="demoOff">${tr('Beispieldaten entfernen')}</button></p>` : ''}
   <section class="sec"><button class="calbtn" data-a="cal" aria-label="${tr('Kalender mit allen Trainings öffnen')}">${month(now.getFullYear(), now.getMonth(), byDay(), true)}</button>${log.length ? '' : '<p class="s" style="padding-top:8px">' + tr('Noch keine Trainings') + '</p>'}</section><div class="end"></div></div>`;
@@ -189,7 +190,7 @@ const itemDone = it => it.sets.length > 0 && it.sets.every(s => s.done);
 function vWork() {
   const c = S.cur, it = curItem(), all = c.items.length && c.items.every(itemDone);
   const top = `<div class="row" style="padding-top:calc(8px + var(--edge,0px) + env(safe-area-inset-top,0px))"><span class="grow"><b>${esc(c.name)}</b> <span class="s num" id="clock"></span></span><button class="btn" style="background:#46234f;color:#fff" data-a="finish">${untouched(c) ? tr('Zurück') : tr('Beenden')}</button></div>
-    <div class="chips" id="exs">${c.items.map((x, i) => `<button class="chip ${itemDone(x) ? 'done' : ''}" data-a="goEx" data-i="${i}" ${i === c.i ? 'aria-current="true"' : ''}>${esc(exById(x.ex) ? shortName(exById(x.ex)) : exName(x.ex))}</button>`).join('')}<button class="chip" data-a="addEx">${tr('+ Übung')}</button></div>`;
+    <div class="chips" id="exs" data-sort="work">${c.items.map((x, i) => `<button class="chip ${itemDone(x) ? 'done' : ''}" data-a="goEx" data-i="${i}" ${i === c.i ? 'aria-current="true"' : ''}>${esc(exById(x.ex) ? shortName(exById(x.ex)) : exName(x.ex))}</button>`).join('')}<button class="chip" data-a="addEx">${tr('+ Übung')}</button></div>`;
   if (!it) return `<section class="field"><div class="in">${top}<h1 style="padding-block:40px 20px">${tr('Füge deine erste Übung hinzu')}</h1><button class="save" data-a="addEx">${tr('Übung auswählen')}</button></div></section>`;
   const ex = exById(it.ex) || { name: tr('Gelöschte Übung'), equip: 'ot', step: 2.5 }, s = curSet(), prev = L.historyOf(S.sessions, it.ex)[0], n = it.sets.filter((x, i) => x.t !== 'w' && i <= c.k).length;
   let wi = 0;
@@ -235,9 +236,10 @@ function vPlans() {
   if (!p) return `${head(tr('Pläne'))}<div class="in">${S.plans.length ? `<div class="list">${S.plans.map(x => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><small>${pl(x.days.length, tr('Tag'), tr('Tage'))}</small></span>${x === plan() ? '<small>' + tr('Aktiv') + '</small>' : `<button class="btn" data-a="usePlan" data-id="${x.id}">${tr('Aktivieren')}</button>`}<button class="btn" data-a="editPlan" data-id="${x.id}">${tr('Bearbeiten')}</button></div>`).join('')}</div>` : ''}
     <div class="stack" style="padding-top:20px"><button class="btn main wide" data-a="newPlan">${tr('Neuer Plan')}</button>${!S.plans.length && canDerive() ? '<button class="btn wide" data-a="fromLog">' + tr('Plan aus meinen Trainings') + '</button>' : ''}</div></div>`;
   return `<header class="top in"><h1>${tr('Plan bearbeiten')}</h1><button class="btn main" data-a="editPlan" data-id="">${tr('Fertig')}</button></header><div class="in"><label>${tr('Name des Plans')}<input id="pn" data-c="pname" value="${esc(p.name)}"></label>
-  ${p.days.map((d, di) => `<section class="sec"><div class="row"><input id="dn${di}" aria-label="${tr('Name des Tages')}" data-c="dname" data-d="${di}" value="${esc(d.name)}" style="font-weight:700;font-size:18px">${ib('up', 'dayUp', tr('Tag nach oben'), `data-d="${di}"`)}${ib('x', 'dayDel', tr('Tag löschen'), `data-d="${di}"`)}</div>
-    ${d.items.map((it, i) => `<div class="pi"><div class="row">${exById(it.ex) ? thumb(exById(it.ex)) : ''}<b class="grow">${esc(exName(it.ex))}</b>${ib('swap', 'pSwap', tr('Übung ersetzen'), `data-d="${di}" data-i="${i}"`)}${ib('up', 'pUp', tr('Nach oben'), `data-d="${di}" data-i="${i}"`)}${ib('x', 'pDel', tr('Übung entfernen'), `data-d="${di}" data-i="${i}"`)}</div>
-      <div class="f num">${[['sets', tr('Sätze')], ['min', tr('Wdh. ab')], ['max', tr('bis')], ['rest', tr('Pause s')]].map(([k, t]) => `<label>${t}<input id="p${di}-${i}-${k}" data-c="pnum" data-d="${di}" data-i="${i}" data-k="${k}" inputmode="numeric" value="${it[k]}"></label>`).join('')}</div></div>`).join('')}
+  <p class="s" style="padding-top:14px">${tr('Zum Sortieren halten und ziehen.')}</p>${p.days.length > 1 ? `<div class="chips" data-sort="days">${p.days.map((d, i) => `<button class="chip" data-a="goDay" data-i="${i}">${esc(d.name)}</button>`).join('')}</div>` : ''}
+  ${p.days.map((d, di) => `<section class="sec" id="day${di}"><div class="row"><input id="dn${di}" aria-label="${tr('Name des Tages')}" data-c="dname" data-d="${di}" value="${esc(d.name)}" style="font-weight:700;font-size:18px">${ibh('up', 'dayUp', tr('Tag nach oben'), `data-d="${di}"`)}${ib('x', 'dayDel', tr('Tag löschen'), `data-d="${di}"`)}</div>
+    <div data-sort="plan" data-d="${di}">${d.items.map((it, i) => `<div class="pi" data-i="${i}"><div class="row">${exById(it.ex) ? thumb(exById(it.ex)) : ''}<b class="grow">${esc(exName(it.ex))}</b>${ib('swap', 'pSwap', tr('Übung ersetzen'), `data-d="${di}" data-i="${i}"`)}${ibh('up', 'pUp', tr('Nach oben'), `data-d="${di}" data-i="${i}"`)}${ib('x', 'pDel', tr('Übung entfernen'), `data-d="${di}" data-i="${i}"`)}</div>
+      <div class="f num">${[['sets', tr('Sätze')], ['min', tr('Wdh. ab')], ['max', tr('bis')], ['rest', tr('Pause s')]].map(([k, t]) => `<label>${t}<input id="p${di}-${i}-${k}" data-c="pnum" data-d="${di}" data-i="${i}" data-k="${k}" inputmode="numeric" value="${it[k]}"></label>`).join('')}</div></div>`).join('')}</div>
     <button class="btn" style="margin-top:12px" data-a="pAdd" data-d="${di}">${tr('+ Übung')}</button></section>`).join('')}
   <div class="sec row wrap"><button class="btn main" data-a="dayAdd">${tr('+ Trainingstag')}</button><button class="btn" data-a="planCopy">${tr('Plan kopieren')}</button><button class="btn bad" data-a="planDel">${tr('Plan löschen')}</button></div><div class="end"></div></div>`;
 }
@@ -451,14 +453,85 @@ Cloud.onChange(data => { if (data) S = Store.get(); const a = document.activeEle
 // ---------- Darstellen ----------
 const sheet = $('#sheet'), page = document.scrollingElement; // die Seite selbst scrollt, nicht ein Bereich darin (sonst Unschärfe am iPhone)
 const TABS = { train: tr('Training'), ex: tr('Übungen'), plans: tr('Pläne'), prog: tr('Fortschritt') };
+// ---------- Leiste unten: Glaslinse liegt auf dem Reiter und folgt dem Daumen ----------
+const nav = $('#nav'), tabKeys = Object.keys(TABS), calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+nav.innerHTML = `<i class="lens"></i>` + Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-k="${k}">${ic(k)}${t}</button>`).join('');
+function paintNav(t) {
+  const now = tabKeys.indexOf(ui.tab === 'cal' ? 'train' : ui.tab), at = t == null ? now : Math.round(t); nav.classList.toggle('none', at < 0);
+  if (at >= 0) nav.style.setProperty('--t', t ?? now);
+  nav.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === at); if (i === now) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+}
+let swipe = null, noClick = 0;
+const swipeTo = x => { const b = nav.getBoundingClientRect(); paintNav(swipe.t = Math.max(0, Math.min(3, (x - b.left - 5) / ((b.width - 10) / 4) - .5))); };
+const grab = () => { if (!swipe || swipe.on) return; swipe.on = true; nav.classList.add('grab'); try { nav.setPointerCapture(swipe.id); } catch {} swipeTo(swipe.now); };
+nav.addEventListener('pointerdown', e => { if (e.button || swipe) return; swipe = { id: e.pointerId, x: e.clientX, now: e.clientX, hold: setTimeout(grab, 220) }; });
+nav.addEventListener('pointermove', e => { if (swipe?.id !== e.pointerId) return; swipe.now = e.clientX; if (Math.abs(e.clientX - swipe.x) > 7) grab(); if (swipe.on) swipeTo(e.clientX); });
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => {
+  if (swipe?.id !== e.pointerId) return; const w = swipe; swipe = null; clearTimeout(w.hold); nav.classList.remove('grab'); if (!w.on) return;
+  noClick = performance.now() + 80; const k = tabKeys[Math.round(w.t)]; if (n === 'pointerup' && k !== ui.tab) A.tab({ k }); else paintNav();
+});
+
+// ---------- Sortieren: halten, anheben, ziehen ----------
+// Behälter mit data-sort, Kinder mit data-i. Waagrecht bei .chips, sonst senkrecht.
+const listOf = c => ({ day: () => plan()?.days.find(x => x.id === c.dataset.day)?.items, plan: () => eP()?.days[c.dataset.d]?.items, days: () => eP()?.days, work: () => S.cur?.items })[c.dataset.sort]();
+const idOf = x => x && (x.ex || x.id);
+let press = null, drag = null;
+function lift() {
+  const { el, x, y, id } = press, box = el.parentNode, across = box.classList.contains('chips'), els = [...box.children].filter(c => c.dataset.i), list = listOf(box); press = null; if (els.length < 2 || !list) return;
+  const sc = across ? box : page, off = across ? box.scrollLeft : page.scrollTop, pos = els.map(c => { const b = c.getBoundingClientRect(); return across ? { a: b.left + off, z: b.right + off } : { a: b.top + off, z: b.bottom + off }; });
+  if (document.activeElement?.matches('input')) document.activeElement.blur();
+  const from = els.indexOf(el); drag = { el, els, box, across, sc, pos, from, to: from, id, p0: (across ? x : y) + off, p: across ? x : y, key: idOf(list[el.dataset.i]), gap: pos[1].a - pos[0].z };
+  box.classList.add('sorting'); el.classList.add('lift'); document.body.classList.add('dragging'); requestAnimationFrame(autoscroll);
+}
+function moveDrag() {
+  const g = drag, { pos, from } = g, off = g.across ? g.sc.scrollLeft : g.sc.scrollTop, size = pos[from].z - pos[from].a, axis = g.across ? 'X' : 'Y';
+  const d = Math.max(pos[0].a - pos[from].a - 14, Math.min(pos.at(-1).z - pos[from].z + 14, g.p + off - g.p0)), mid = (pos[from].a + pos[from].z) / 2 + d; g.to = from;
+  pos.forEach((q, i) => { const c = (q.a + q.z) / 2; if (i < from && mid < c + Math.min(size, q.z - q.a) / 2) g.to = Math.min(g.to, i); if (i > from && mid > c - Math.min(size, q.z - q.a) / 2) g.to = i; });
+  g.el.style.transform = `translate${axis}(${d}px) scale(${g.across ? 1.1 : 1.035})`;
+  g.els.forEach((c, i) => { if (i !== from) c.style.transform = i > from && i <= g.to ? `translate${axis}(${-size - g.gap}px)` : i < from && i >= g.to ? `translate${axis}(${size + g.gap}px)` : ''; });
+}
+function autoscroll() {
+  if (!drag || drag.end) return; const g = drag, b = g.across ? g.box.getBoundingClientRect() : { left: 0, right: innerHeight - $('#foot').offsetHeight }, lo = b.left + (g.across ? 44 : 90) - g.p, hi = g.p - b.right + (g.across ? 44 : 70), v = lo > 0 ? -lo : hi > 0 ? hi : 0;
+  if (v) g.sc.scrollBy({ [g.across ? 'left' : 'top']: Math.max(-14, Math.min(14, v / 5)), behavior: 'instant' });
+  moveDrag(); requestAnimationFrame(autoscroll);
+}
+function drop(ok) {
+  const g = drag; if (!g || g.end) return; g.end = true; noClick = performance.now() + 80; if (!ok) g.to = g.from;
+  const { pos, from, to } = g, d = to > from ? pos[to].z - pos[from].z : pos[to].a - pos[from].a;
+  if (to === from) g.els.forEach((c, i) => { if (i !== from) c.style.transform = ''; });
+  g.el.classList.add('settle'); g.el.style.transform = `translate${g.across ? 'X' : 'Y'}(${d}px)`;
+  setTimeout(() => {
+    const list = g.box.isConnected && listOf(g.box), a = +g.els[from].dataset.i, z = +g.els[to].dataset.i; drag = null; document.body.classList.remove('dragging'); g.box.classList.remove('sorting');
+    const same = a === z || !list || idOf(list[a]) !== g.key; // inzwischen auf einem anderen Gerät geändert: nichts tun
+    if (!same) { const cur = g.box.dataset.sort === 'work' && list[S.cur.i]; list.splice(z, 0, list.splice(a, 1)[0]); if (cur) S.cur.i = list.indexOf(cur); Store.save(); }
+    const sl = g.box.scrollLeft; if (!same || g.later) { render(true); if (g.across) { const n = $(`[data-sort=${g.box.dataset.sort}]`); if (n) n.scrollLeft = sl; } }
+    else { g.el.classList.remove('lift', 'settle'); g.els.forEach(c => { c.style.transform = ''; }); }
+  }, calm() ? 0 : 220);
+}
+document.addEventListener('pointerdown', e => {
+  if (press || drag) { clearTimeout(press?.t); press = null; if (drag) drop(false); return; }
+  const el = e.target.closest('[data-sort]>[data-i]'); if (!el || e.button || e.target.closest('input')) return;
+  press = { el, x: e.clientX, y: e.clientY, id: e.pointerId, mouse: e.pointerType === 'mouse' }; press.t = setTimeout(lift, 330);
+});
+document.addEventListener('pointermove', e => {
+  if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > (press.mouse ? 5 : 9)) { clearTimeout(press.t); if (press.mouse) lift(); else press = null; }
+  if (drag && !drag.end && drag.id === e.pointerId) { drag.p = drag.across ? e.clientX : e.clientY; moveDrag(); }
+});
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => { if (press?.id === e.pointerId) { clearTimeout(press.t); press = null; } if (drag?.id === e.pointerId) drop(n === 'pointerup'); });
+document.addEventListener('touchmove', e => { if (drag || swipe?.on) e.preventDefault(); }, { passive: false });
+for (const n of ['contextmenu', 'dragstart']) document.addEventListener(n, e => { if (drag || press || e.target.closest?.('[data-sort]') && !e.target.closest('input')) e.preventDefault(); });
+document.addEventListener('click', e => { if (performance.now() < noClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && drag) drop(false); });
+
 function render(keep) {
+  if (drag) { drag.later = true; return; } // erst loslassen, dann neu zeichnen
   // Sprache auf einem anderen Gerät geändert: einmal neu laden, aber nie mitten in einer Eingabe
   if (!S.cur && !sheet.open && langs().join() !== [LANG, EXLANG].join()) { location.reload(); return; }
   const m = $('#main'), y = page.scrollTop;
   m.innerHTML = ui.tab === 'train' ? (S.cur ? vWork() : vHome()) : ui.tab === 'ex' ? vEx() : ui.tab === 'plans' ? vPlans() : ui.tab === 'profile' ? vProfile() : ui.tab === 'cal' ? vCal() : vProg();
   document.body.classList.toggle('violet', ui.tab === 'train' || ui.tab === 'prog' && ui.pv === 'rank'); // Farbe des oberen Rands
   page.scrollTop = keep ? y : 0;
-  $('#nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-a="tab" data-k="${k}" ${ui.tab === k || k === 'train' && ui.tab === 'cal' ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
+  paintNav();
   if (ui.tab === 'prog') { rs.disconnect(); if ($('#plot')) rs.observe($('#plot')); drawPlot(); }
   const c = $('#exs [aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.offsetLeft - 16;
   tick(); wake();
@@ -722,6 +795,7 @@ const A = {
   planCopy() { const p = JSON.parse(JSON.stringify(eP())); p.id = uid(); p.name += ' ' + tr('Kopie'); p.days.forEach(d => { d.id = uid(); }); S.plans.push(p); ui.editPlan = p.id; Store.save(); render(); toast(tr('Plan kopiert')); },
   dayAdd() { eP().days.push({ id: uid(), name: `${tr('Tag')} ${eP().days.length + 1}`, items: [] }); Store.save(); render(true); },
   dayDel(d) { undoable(tr('Tag gelöscht'), () => eP().days.splice(d.d, 1)); }, dayUp(d) { up(eP().days, +d.d); },
+  goDay(d) { $('#day' + d.i).scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); },
   pUp(d) { up(eP().days[d.d].items, +d.i); }, pDel(d) { undoable(tr('Übung entfernt'), () => eP().days[d.d].items.splice(d.i, 1)); },
   pAdd(d) { pick(tr('Übung hinzufügen'), id => { eP().days[d.d].items.push({ ex: id, sets: 3, min: 8, max: 12, rest: S.restDef }); close(); Store.save(); render(true); }); },
   pSwap(d) { pick(tr('Übung ersetzen'), id => { eP().days[d.d].items[d.i].ex = id; close(); Store.save(); render(true); }, '', exById(eP().days[d.d].items[d.i].ex)?.muscle); },

@@ -158,3 +158,4 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:600;
 .li .grow small{display:block}
 small.win{color:light-dark(#a86800,#ffcf24);font-weight:700}small.plus{color:light-dark(#1b8048,#5fd493);font-weight:600}.best.four{grid-template-columns:1fr 1fr;row-gap:12px}.li .rb{height:6px;background:light-dark(#0001,#fff2)}.lvl .rb i,.li .rb i{animation:grow .9s .2s cubic-bezier(.2,.8,.3,1) backwards}@keyframes grow{0%{width:0}}@media (prefers-reduced-motion:reduce){.lvl .rb i,.li .rb i{animation:none}}
 .best.trio b{font-size:19px;white-space:nowrap}
+.picks{max-height:44vh;overflow:auto;border-block:1px solid var(--line)}.picks label{display:flex;align-items:center;gap:12px;padding:9px 2px;color:var(--ink);border-bottom:1px solid var(--line)}.picks input{width:24px;min-height:24px;margin:0;flex:none}.picks b,.picks small{display:block}.picks b{font-size:16px}.picks small{font-size:14px}

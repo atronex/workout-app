@@ -348,19 +348,21 @@ const openJump = id => L.jumps(S.sessions, id).filter(j => j.ts > (S.exo[id]?.ju
 // ---------- Alte Werte korrigieren: Zeitraum wählen, dann anderes Gerät zuordnen oder umrechnen ----------
 let fx = null;
 // Gehört das letzte Training dazu, ist es das aktuelle Gerät: dann ziehen die Pläne mit um
-const fixPlan = () => fx.to >= Math.max(...L.historyOf(S.sessions, fx.ex).map(h => h.ts)) && S.plans.some(p => p.days.some(d => d.items.some(i => i.ex === fx.ex)));
-function fixRange() { const t = L.historyOf(S.sessions, fx.ex).map(h => h.ts), a = Math.min(...t), b = Math.max(...t); if (fx.rng === 'own') return; fx.from = fx.rng === 'neu' ? fx.cut : a; fx.to = fx.rng === 'old' ? Math.max(...t.filter(x => x < fx.cut)) : b; }
+const fixPlan = () => { const t = L.historyOf(S.sessions, fx.ex).map(h => h.ts); return fx.pick.length > t.length / 2 && fx.pick.includes(Math.max(...t)) && S.plans.some(p => p.days.some(d => d.items.some(i => i.ex === fx.ex))); };
+function fixRange() { if (fx.rng !== 'own') fx.pick = L.historyOf(S.sessions, fx.ex).map(h => h.ts).filter(t => fx.rng === 'all' || (fx.rng === 'neu' ? t >= fx.cut : t < fx.cut)); }
 function fixSheet() {
   const h = L.historyOf(S.sessions, fx.ex).reverse(), e = exById(fx.ex), top = x => Math.max(0, ...x.sets.map(s => s.w || 0)), dd = { day: 'numeric', month: 'short', year: '2-digit' };
-  const dates = Object.fromEntries(h.map(x => [x.ts, `${dfmt(x.ts, dd)}: ${kg(top(x))}`])), hit = h.filter(x => x.ts >= fx.from && x.ts <= fx.to), ref = hit.length ? top(hit.at(-1)) : 0;
+  const hit = h.filter(x => fx.pick.includes(x.ts)), ref = hit.length ? top(hit.at(-1)) : 0;
   const kin = familyOf(fx.ex).filter(x => x.id !== fx.ex), acts = { ex: tr('War ein anderes Gerät'), half: tr('Halbieren (war für beide Seiten)'), dbl: tr('Verdoppeln (war nur eine Seite)'), lbs: tr('Pfund in kg umrechnen'), own: tr('Selbst umrechnen') };
   const f = fx.f = { half: .5, dbl: 2, lbs: .45359237, own: ref && parse(fx.own) > 0 ? parse(fx.own) / ref : 1 }[fx.act] || 1;
-  open(tr('Alte Werte korrigieren'), `<div class="stack"><h3>${esc(e.name)}</h3><label>${tr('Welche Trainings?')}<select id="fx-rng" data-c="fx" data-k="rng">${opts({ ...(fx.cut ? { old: `${tr('Vor dem')} ${dfmt(fx.cut, dd)}`, neu: `${tr('Ab dem')} ${dfmt(fx.cut, dd)}` } : {}), all: tr('Alle'), own: tr('Zeitraum wählen') }, fx.rng)}</select></label>${fx.rng === 'own' ? `<label>${tr('Von')}<select id="fx-from" data-c="fx" data-k="from">${opts(dates, fx.from)}</select></label><label>${tr('Bis')}<select id="fx-to" data-c="fx" data-k="to">${opts(dates, fx.to)}</select></label>` : ''}
+  const y = sheet.scrollTop, z = $('.picks')?.scrollTop || 0;
+  open(tr('Alte Werte korrigieren'), `<div class="stack"><h3>${esc(e.name)}</h3><label>${tr('Welche Trainings?')}<select id="fx-rng" data-c="fx" data-k="rng">${opts({ ...(fx.cut ? { old: `${tr('Vor dem')} ${dfmt(fx.cut, dd)}`, neu: `${tr('Ab dem')} ${dfmt(fx.cut, dd)}` } : {}), all: tr('Alle'), own: tr('Einzelne auswählen') }, fx.rng)}</select></label>${fx.rng === 'own' ? `<div class="picks num">${[...h].reverse().map(x => `<label><input type="checkbox" data-c="fx" data-k="pick" value="${x.ts}" ${fx.pick.includes(x.ts) ? 'checked' : ''}><span class="grow"><b>${dfmt(x.ts, dd)}</b><small>${x.sets.map(s => `${fmt(s.w)}×${s.r}`).join(', ')}</small></span></label>`).join('')}</div>` : ''}
     <label>${tr('Was soll passieren?')}<select id="fx-act" data-c="fx" data-k="act">${opts(acts, fx.act)}</select></label>
     ${fx.act === 'ex' ? `<label>${tr('Gerät')}<select id="fx-dst" data-c="fx" data-k="dst">${opts({ new: tr('Neue Variante'), ...Object.fromEntries(kin.map(x => [x.id, x.name])) }, fx.dst)}</select></label>${fx.dst === 'new' ? `<label>${tr('Name')}<input id="fx-name" data-c="fx" data-k="name" value="${esc(fx.name)}"></label>` : ''}` : ''}
     ${fx.act === 'own' ? `<label>${tr('Aus')} ${kg(ref)} ${tr('werden, kg')}<input id="fx-own" data-c="fx" data-k="own" inputmode="decimal" value="${esc(fx.own)}"></label>` : ''}
     ${fx.act === 'ex' && fixPlan() ? `<p class="s">${tr('Auch deine Pläne wechseln zu diesem Gerät.')}</p>` : ''}<p class="note num">${pl(hit.length, tr('Training'), tr('Trainings'))}${fx.act === 'ex' || !hit.length ? '' : `, ${tr('zuletzt')} ${fmt(ref)} → ${kg(scaleW(ref, f))}`}</p>
     <button class="btn main" data-a="fixDo" ${hit.length && (fx.act !== 'own' || f !== 1) ? '' : 'disabled'}>${tr('Übernehmen')}</button></div>`);
+  sheet.scrollTop = y; if ($('.picks')) $('.picks').scrollTop = z;
 }
 const scaleW = (w, f) => { const x = w * f, q = Math.round(x * 4) / 4; return Math.abs(x - q) < .06 ? q : Math.round(x * 100) / 100; };
 function vProg() {
@@ -623,13 +625,13 @@ const A = {
   jumpOk(d) { S.exo[d.id] = { ...S.exo[d.id], jumpOk: +d.ts }; Store.save(); render(true); },
   fix(d) {
     const h = L.historyOf(S.sessions, d.id), all = L.jumps(S.sessions, d.id), i = all.findIndex(j => j.ts === openJump(d.id)?.ts), j = all[i];
-    fx = { ex: d.id, cut: j?.ts || 0, rng: !j ? 'all' : i > 0 ? 'own' : 'old', from: i > 0 ? all[i - 1].ts : h.at(-1).ts, to: j ? j.before : h[0].ts, act: 'ex', dst: d.id === 'fly-mc' ? 'fly-pad' : 'new', name: `${exName(d.id)} 2`, own: '' }; fixSheet();
+    fx = { ex: d.id, cut: j?.ts || 0, rng: !j ? 'own' : i > 0 ? 'own' : 'old', pick: j ? h.map(x => x.ts).filter(t => t < j.ts && (i < 1 || t >= all[i - 1].ts)) : [], act: 'ex', dst: ({ 'fly-mc': 'fly-pad', 'fly-pad': 'fly-mc' })[d.id] || 'new', name: `${exName(d.id)} 2`, own: '' }; fixSheet();
   },
   fixDo() {
-    const { ex, from, to, act, dst, name, f } = fx, plan = fixPlan(), e = exById(ex), nm = name.trim(); if (act === 'ex' && dst === 'new' && !nm) return toast(tr('Gib der Übung einen Namen.'));
+    const { ex, pick: on, act, dst, name, f } = fx, plan = fixPlan(), e = exById(ex), nm = name.trim(); if (act === 'ex' && dst === 'new' && !nm) return toast(tr('Gib der Übung einen Namen.'));
     close(); undoable(tr('Alte Werte korrigiert'), () => {
       let id = dst; if (act === 'ex' && dst === 'new') { id = 'x' + uid(); S.ex.push({ id, name: nm, base: rootOf(ex), muscle: e.muscle, sec: e.sec || [], equip: e.equip, step: e.step, bar: e.bar, rule: e.rule, ...(e.side != null ? { side: e.side } : {}), ...(e.mode ? { mode: e.mode } : {}) }); }
-      S.sessions.forEach(s => { if (s.start < from || s.start > to || !s.items.some(i => i.ex === ex)) return; s.ed = true;
+      S.sessions.forEach(s => { if (!on.includes(s.start) || !s.items.some(i => i.ex === ex)) return; s.ed = true;
         s.items.forEach(i => { if (i.ex !== ex) return; if (act === 'ex') i.ex = id; else i.sets.forEach(x => { if (x.w) x.w = scaleW(x.w, f); }); }); if (act === 'ex') s.items = merge(s.items); });
       if (act === 'ex' && plan) S.plans.forEach(p => p.days.forEach(d => { if (!d.items.some(i => i.ex === id)) d.items.forEach(i => { if (i.ex === ex) i.ex = id; }); }));
     });
@@ -798,7 +800,7 @@ const C = {
   w(el, e) { curSet().w = parse(el.value); if (curSet().w < 0) curSet().w = 0; live(); if (e.type === 'change') { el.value = fmt(curSet().w); Store.save(); } },
   r(el, e) { const v = Math.round(parse(el.value) || 0); curSet().r = v > 0 ? Math.min(v, 999) : null; live(); if (e.type === 'change') Store.save(); },
   note(el) { curItem().note = el.value; Store.save(); }, sch(el, e) { if (e.type === 'change') num(curItem().sch, el); },
-  fx(el, e) { const k = el.dataset.k; if (k === 'name' || k === 'own') { fx[k] = el.value; if (k === 'own' && e.type === 'change') fixSheet(); return; } if (e.type !== 'change') return; fx[k] = k === 'from' || k === 'to' ? +el.value : el.value; if (k === 'rng') fixRange(); if (fx.from > fx.to) fx[k === 'from' ? 'to' : 'from'] = fx[k]; fixSheet(); },
+  fx(el, e) { const k = el.dataset.k; if (k === 'name' || k === 'own') { fx[k] = el.value; if (k === 'own' && e.type === 'change') fixSheet(); return; } if (e.type !== 'change') return; if (k === 'pick') { const t = +el.value; fx.pick = el.checked ? [...fx.pick, t] : fx.pick.filter(x => x !== t); return fixSheet(); } fx[k] = el.value; if (k === 'rng') fixRange(); fixSheet(); },
   feq(el) { eqFields(el.value); },
   q(el, e) { if (e.type === 'input') { ui.q = el.value; $('#body').hidden = !!ui.q.trim(); $('#exlist').innerHTML = exRows(el.dataset.cb); } },
   pname(el) { eP().name = el.value; Store.save(); }, dname(el) { eP().days[el.dataset.d].name = el.value; Store.save(); },

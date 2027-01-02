@@ -96,7 +96,7 @@ press-pl|Brustpresse (Scheiben)|Plate-Loaded Chest Press;Iso-Lateral Chest Press
 press-inc-pl|Brustpresse schräg (Scheiben)|Plate-Loaded Incline Chest Press;Schrägbrustpresse mit Scheiben|Brust|Schultern,Trizeps|pl|2.5|press-inc-mc
 press-dec-pl|Brustpresse negativ (Scheiben)|Plate-Loaded Decline Chest Press;Negativbrustpresse mit Scheiben|Brust|Trizeps|pl|2.5|press-dec-mc
 press-dec-mc|Brustpresse negativ|Machine Decline Chest Press;Decline Chest Press (Machine);Negativbrustpresse mit Steckgewicht|Brust|Trizeps|mc|5
-fly-seat-mc|Fly-Maschine sitzend|Machine Seated Fly;Fliegende Maschine sitzend|Brust||mc|2.5
+fly-seat-mc|Fly-Maschine sitzend|Machine Seated Fly;Fliegende Maschine sitzend|Brust||mc|2.5|fly-mc
 fly-seat-cb|Cable Fly sitzend|Cable Seated Fly;Seated Chest Flys (Cable);Kabel-Fliegende sitzend|Brust||cb|2.5|fly-cb
 fly-dec-cb|Cable Fly von oben|Cable Standing Decline Fly;Kabel-Fliegende nach unten|Brust||cb|2.5|fly-cb
 fly-inc-cb|Cable Fly von unten|Cable Standing Incline Fly;Low Cable Fly Crossovers;Kabel-Fliegende nach oben|Brust||cb|2.5|fly-cb

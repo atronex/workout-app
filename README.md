@@ -10,6 +10,7 @@ Persönlicher Gym-Tracker als Web-App, ohne Abo und ohne Konto. Trainingsdaten l
 | `cloud.js`, `config.js` | Anmeldung und Abgleich über Firebase, Projektdaten |
 | `app.js`, `style.css`, `index.html` | Oberfläche |
 | `sw.js`, `manifest.webmanifest` | Offline-Betrieb und Home-Bildschirm |
+| `news.js` | Neuigkeiten, die nach einem Update kurz erscheinen; bei jeder spürbaren Änderung oben ergänzen |
 | `img/`, `images.js` | Gerenderte Bilder in zwei Ebenen: graues Grundbild und `-m` beziehungsweise `m0-f` für die Muskeln, die die App einfärbt; dazu die Tippflächen der Figur |
 | `i18n.js` | Sprache der Oberfläche: deutscher Text als Schlüssel, englische Fassung daneben |
 | `render/gear.js` | Leere Geräte für die Gewichtsgrafik; die Scheiben zeichnet die App darauf |

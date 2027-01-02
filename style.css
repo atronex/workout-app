@@ -156,3 +156,5 @@ details summary{min-height:44px;display:flex;align-items:center;font-weight:600;
 @keyframes pop{0%{transform:scale(.3) rotate(-14deg);opacity:0}100%{transform:none}}@keyframes fly{0%{opacity:1;transform:rotate(var(--a)) translateX(30px)}100%{opacity:0;transform:rotate(var(--a)) translateX(170px)}}
 @media (prefers-reduced-motion:reduce){.lvl .badge,.burst i{animation:none}}
 .li .grow small{display:block}
+small.win{color:light-dark(#a86800,#ffcf24);font-weight:700}small.plus{color:light-dark(#1b8048,#5fd493);font-weight:600}.best.four{grid-template-columns:1fr 1fr;row-gap:12px}.li .rb{height:6px;background:light-dark(#0001,#fff2)}.lvl .rb i,.li .rb i{animation:grow .9s .2s cubic-bezier(.2,.8,.3,1) backwards}@keyframes grow{0%{width:0}}@media (prefers-reduced-motion:reduce){.lvl .rb i,.li .rb i{animation:none}}
+.best.trio b{font-size:19px;white-space:nowrap}

@@ -1,6 +1,21 @@
 /* Sprache der Oberfläche. Der deutsche Text ist der Schlüssel; tr() liefert ihn in der gewählten Sprache.
    Neue Texte: im Code tr('Text') schreiben und hier die englische Fassung ergänzen. Fehlt sie, bleibt der Text deutsch. */
 const EN = {
+ "Bestwert": "best",
+ "Zum ersten Mal trainiert": "First time trained",
+ "Neues Höchstgewicht": "New top weight",
+ "Neue Bestleistung": "New personal best",
+ "Neuer Rekord": "New record",
+ "Stärker als letztes Mal": "Stronger than last time",
+ "neue Bestleistung": "new personal best",
+ "neue Bestleistungen": "new personal bests",
+ "Stark gemacht!": "Well done!",
+ "Training geschafft!": "Workout complete!",
+ "Zeit": "Time",
+ "Auch aufgestiegen": "Also ranked up",
+ "Deine Übungen heute": "Your exercises today",
+ "Mit deinem Gewicht siehst du hier auch deine Ränge.": "Add your weight to see your ranks here too.",
+ "Welche Trainings?": "Which workouts?", "Vor dem": "Before", "Ab dem": "From", "Zeitraum wählen": "Choose period", "Auch deine Pläne wechseln zu diesem Gerät.": "Your plans switch to this machine too.",
  "Silber": "Silver",
  "Platin": "Platinum",
  "Diamant": "Diamond",
